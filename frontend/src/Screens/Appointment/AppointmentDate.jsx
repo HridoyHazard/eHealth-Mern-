@@ -109,10 +109,10 @@ const AppointmentDate = () => {
 
                     <div className="d-flex flex-wrap justify-content-between gap-2 mt-4">
                       <Button type="button" variant="light" onClick={() => navigate("/Doctor")}>
-                        <FaArrowLeft className="me-2" /> Choose another doctor
+                        <FaArrowLeft className="me-2" /> Change doctor
                       </Button>
                       <Button type="submit" variant="primary">
-                        Continue to patient info
+                        Continue
                       </Button>
                     </div>
                   </Form>

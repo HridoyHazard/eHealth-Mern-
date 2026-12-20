@@ -262,7 +262,7 @@ const AdminProfile = () => {
                   <tbody>
                     {appointments.slice(0, 5).map((a) => (
                       <tr key={a._id}>
-                        <td>{a.user?.name || "—"}</td>
+                        <td>{a.user?.name || a.address?.name || "—"}</td>
                         <td>{a.appointmentItems.map((i) => i.name).join(", ")}</td>
                         <td>{formatDate(a.createdAt)}</td>
                         <td>

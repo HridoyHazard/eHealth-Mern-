@@ -70,6 +70,7 @@ const MedicineScreen = () => {
             <div style={{ flex: "1 1 260px", maxWidth: 420 }}>
               <SearchBox
                 initialValue={keyword}
+                onChange={setKeyword}
                 onSubmit={setKeyword}
                 placeholder="Search by name, brand or category…"
               />

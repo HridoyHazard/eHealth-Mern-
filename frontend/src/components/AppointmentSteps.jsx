@@ -8,7 +8,7 @@ const AppointmentSteps = ({ steps = 0 }) => {
       steps={[
         { label: "Doctor", to: "/Doctor" },
         { label: "Date & time", to: "/appointmentdate" },
-        { label: "Patient info", to: "/appointmentaddress" },
+        { label: "Patient", to: "/appointmentaddress" },
         { label: "Confirm", to: "/placeappointment" },
       ]}
     />

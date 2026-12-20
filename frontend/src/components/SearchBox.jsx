@@ -1,13 +1,24 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Form } from "react-bootstrap";
 import { FaSearch, FaTimes } from "react-icons/fa";
 
 /**
- * Controlled search input. Calls onSubmit(keyword) when the user submits
- * or clears the field.
+ * Search input.
+ * - onChange(keyword): fires on every keystroke (for live filtering)
+ * - onSubmit(keyword): fires when the form is submitted or cleared
  */
-const SearchBox = ({ initialValue = "", onSubmit, placeholder = "Search…" }) => {
+const SearchBox = ({ initialValue = "", onSubmit, onChange, placeholder = "Search…" }) => {
   const [keyword, setKeyword] = useState(initialValue);
+
+  useEffect(() => {
+    setKeyword(initialValue);
+  }, [initialValue]);
+
+  const handleChange = (e) => {
+    const value = e.target.value;
+    setKeyword(value);
+    onChange?.(value);
+  };
 
   const submitHandler = (e) => {
     e.preventDefault();
@@ -16,6 +27,7 @@ const SearchBox = ({ initialValue = "", onSubmit, placeholder = "Search…" }) =
 
   const clear = () => {
     setKeyword("");
+    onChange?.("");
     onSubmit?.("");
   };
 
@@ -26,7 +38,7 @@ const SearchBox = ({ initialValue = "", onSubmit, placeholder = "Search…" }) =
         type="search"
         name="q"
         value={keyword}
-        onChange={(e) => setKeyword(e.target.value)}
+        onChange={handleChange}
         placeholder={placeholder}
         aria-label={placeholder}
         style={{ paddingRight: keyword ? "2.5rem" : undefined }}

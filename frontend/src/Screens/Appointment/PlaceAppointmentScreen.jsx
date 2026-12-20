@@ -156,7 +156,7 @@ const PlaceAppointmentScreen = () => {
             )}
           </Button>
           <Button type="button" variant="light" className="w-100 mt-2" onClick={cancelHandler}>
-            <FaArrowLeft className="me-2" /> Cancel and choose another doctor
+            <FaArrowLeft className="me-2" /> Cancel appointment
           </Button>
         </div>
       </div>

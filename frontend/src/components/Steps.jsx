@@ -17,7 +17,7 @@ const Steps = ({ steps, current = 0 }) => {
           </>
         );
         return (
-          <li key={step.label} className="d-inline-flex align-items-center gap-1" style={{ listStyle: "none" }}>
+          <li key={step.label} className="d-inline-flex align-items-center" style={{ listStyle: "none" }}>
             {step.to ? (
               <Link to={step.to} className={`eh-step ${state}`} aria-current={state === "current" ? "step" : undefined}>
                 {content}

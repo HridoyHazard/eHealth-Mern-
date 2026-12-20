@@ -112,7 +112,7 @@ const DoctorScreenDetails = () => {
 
       <div className="row g-4">
         <div className="col-lg-7">
-          <div className="eh-card eh-card-pad h-100">
+          <div className="eh-card eh-card-pad h-100 eh-map-card">
             <h2 className="eh-card-title mb-3">
               <FaMapMarkerAlt style={{ color: "var(--eh-danger)" }} /> Chamber location
             </h2>
