@@ -10,16 +10,18 @@ const Doctor = ({ doctor }) => {
         className="eh-doctor-photo"
         loading="lazy"
       />
-      <h3>{doctor.name}</h3>
-      <div className="eh-spec">{doctor.specialist}</div>
-      <p className="eh-meta mb-1">{doctor.degree}</p>
-      <p className="eh-meta mb-1 d-flex align-items-center gap-1 justify-content-center">
-        <FaHospital /> {doctor.chamber}
-      </p>
-      <p className="eh-meta mb-3 d-flex align-items-center gap-1 justify-content-center">
-        <FaClock /> {doctor.available}
-      </p>
-      <Link to={`/doctor/${doctor._id}`} className="btn btn-soft btn-sm mt-auto">
+      <div className="eh-doctor-info">
+        <h3>{doctor.name}</h3>
+        <div className="eh-spec">{doctor.specialist}</div>
+        <p className="eh-meta eh-degree">{doctor.degree}</p>
+        <p className="eh-meta d-flex-center">
+          <FaHospital /> <span>{doctor.chamber}</span>
+        </p>
+        <p className="eh-meta d-flex-center">
+          <FaClock /> <span>{doctor.available}</span>
+        </p>
+      </div>
+      <Link to={`/doctor/${doctor._id}`} className="btn btn-soft btn-sm eh-doctor-cta">
         View profile <FaArrowRight size={11} />
       </Link>
     </div>
