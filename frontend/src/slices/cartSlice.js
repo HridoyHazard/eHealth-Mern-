@@ -1,9 +1,26 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { updateCart } from "../utils/cartUtils";
 
-const initialState = localStorage.getItem("cart")
-  ? JSON.parse(localStorage.getItem("cart"))
-  : { cartItems: [], shippingAddress: {}, paymentMethod: "", promo:"" };
+const getInitialState = () => {
+  try {
+    const stored = localStorage.getItem("cart");
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        cartItems: [],
+        shippingAddress: {},
+        paymentMethod: "",
+        promo: "",
+        ...parsed,
+      };
+    }
+  } catch (e) {
+    // ignore corrupt storage
+  }
+  return { cartItems: [], shippingAddress: {}, paymentMethod: "", promo: "" };
+};
+
+const initialState = getInitialState();
 
 const cartSlice = createSlice({
   name: "cart",
@@ -24,14 +41,11 @@ const cartSlice = createSlice({
       return updateCart(state);
     },
     savePromo: (state, action) => {
-      const promo = action.payload;
-      state.promo = promo;
+      state.promo = action.payload;
       return updateCart(state);
     },
-    
     removeFromCart: (state, action) => {
       state.cartItems = state.cartItems.filter((x) => x._id !== action.payload);
-
       return updateCart(state);
     },
     saveShippingAddress: (state, action) => {
@@ -42,8 +56,9 @@ const cartSlice = createSlice({
       state.paymentMethod = action.payload;
       return updateCart(state);
     },
-    clearCartItems: (state, action) => {
+    clearCartItems: (state) => {
       state.cartItems = [];
+      state.promo = "";
       return updateCart(state);
     },
   },

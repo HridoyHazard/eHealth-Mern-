@@ -1,30 +1,29 @@
-import { BLOODS_URL, UPLOAD_URL } from "../constants";
+import { BLOODS_URL } from "../constants";
 import { apiSlice } from "./apiSlice";
 
 export const bloodsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getBloods: builder.query({
-      query: ({ keyword }) => ({
+      query: (params = {}) => ({
         url: BLOODS_URL,
-        params: {
-          keyword,
-        },
+        params,
       }),
-      keepUnusedDataFor: 5,
       providesTags: ["Bloods"],
+      keepUnusedDataFor: 60,
     }),
     getBloodDetails: builder.query({
       query: (bloodId) => ({
         url: `${BLOODS_URL}/${bloodId}`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: (result, error, id) => [{ type: "Bloods", id }],
+      keepUnusedDataFor: 60,
     }),
     createBlood: builder.mutation({
       query: () => ({
-        url: `${BLOODS_URL}`,
+        url: BLOODS_URL,
         method: "POST",
       }),
-      invalidatesTags: ["Blood"],
+      invalidatesTags: ["Bloods"],
     }),
     updateBlood: builder.mutation({
       query: (data) => ({
@@ -39,7 +38,7 @@ export const bloodsApiSlice = apiSlice.injectEndpoints({
         url: `${BLOODS_URL}/${bloodId}`,
         method: "DELETE",
       }),
-      providesTags: ["Blood"],
+      invalidatesTags: ["Bloods"],
     }),
   }),
 });

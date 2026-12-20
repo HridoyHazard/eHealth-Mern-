@@ -41,6 +41,9 @@ const appointmentSchema = mongoose.Schema(
   }
 );
 
+appointmentSchema.index({ user: 1, createdAt: -1 });
+appointmentSchema.index({ time: 1, "appointmentItems.doctor": 1 });
+
 const Appointment = mongoose.model("Appointment", appointmentSchema);
 
 export default Appointment;

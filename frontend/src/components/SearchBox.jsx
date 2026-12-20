@@ -1,54 +1,48 @@
-import React, { useState } from "react";
-import { Form, Button, Row, Col } from "react-bootstrap";
-import { useParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { useGetBloodsQuery } from "../slices/bloodsApiSlice";
-import Blood from "./Blood";
+import { useState } from "react";
+import { Form } from "react-bootstrap";
+import { FaSearch, FaTimes } from "react-icons/fa";
 
-const SearchBox = () => {
-  const navigate = useNavigate();
-  const { keyword: urlKeyword } = useParams();
-
-  // FIX: uncontrolled input - urlKeyword may be undefined
-  const [keyword, setKeyword] = useState(urlKeyword || "");
-
-  const { data, isLoading, error } = useGetBloodsQuery({ keyword });
+/**
+ * Controlled search input. Calls onSubmit(keyword) when the user submits
+ * or clears the field.
+ */
+const SearchBox = ({ initialValue = "", onSubmit, placeholder = "Search…" }) => {
+  const [keyword, setKeyword] = useState(initialValue);
 
   const submitHandler = (e) => {
     e.preventDefault();
-    if (keyword) {
-      if (data.bloods.length > 0) {
-        console.log(data.bloods);
-        navigate(`/Blood/search/${keyword.trim()}`);
-        setKeyword("");
-        toast.success("Donor Found!");
-      } else {
-        toast.error("Donor Not Found");
-        navigate("/Blood");
-      }
-    } else {
-      toast.error("Donor Not Found");
-      navigate("/Blood");
-    }
+    onSubmit?.(keyword.trim());
+  };
+
+  const clear = () => {
+    setKeyword("");
+    onSubmit?.("");
   };
 
   return (
-    <div>
-      <Form onSubmit={submitHandler} className="d-flex">
-        <Form.Control
-          type="text"
-          name="q"
-          onChange={(e) => setKeyword(e.target.value)}
-          value={keyword}
-          placeholder="Search Donor..."
-          className="mr-sm-2 ml-sm-5"
-        ></Form.Control>
-        <Button type="submit" variant="outline-success" className="p-2 mx-2">
-          Search
-        </Button>
-      </Form>
-    </div>
+    <Form onSubmit={submitHandler} className="eh-input-icon position-relative" role="search">
+      <FaSearch />
+      <Form.Control
+        type="search"
+        name="q"
+        value={keyword}
+        onChange={(e) => setKeyword(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        style={{ paddingRight: keyword ? "2.5rem" : undefined }}
+      />
+      {keyword && (
+        <button
+          type="button"
+          onClick={clear}
+          aria-label="Clear search"
+          className="btn btn-link p-0 position-absolute"
+          style={{ right: "0.75rem", top: "50%", transform: "translateY(-50%)", color: "var(--eh-muted)" }}
+        >
+          <FaTimes />
+        </button>
+      )}
+    </Form>
   );
 };
 

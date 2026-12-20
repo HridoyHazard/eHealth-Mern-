@@ -1,15 +1,15 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Button } from "react-bootstrap";
 import {
-  Row,
-  Col,
-  ListGroup,
-  Image,
-  Card,
-  Button,
-  Container,
-} from "react-bootstrap";
-import { MDBCardBody, MDBCard } from "mdb-react-ui-kit";
+  FaArrowLeft,
+  FaCheckCircle,
+  FaClock,
+  FaCreditCard,
+  FaMapMarkerAlt,
+  FaTruck,
+  FaBoxOpen,
+} from "react-icons/fa";
 import { PayPalButtons, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -22,277 +22,236 @@ import {
   useDeliverOrderMutation,
   useMakePaymentMutation,
 } from "../../slices/ordersApiSlice";
+import { formatDate, formatTaka, shortId } from "../../utils/format";
+
+const StatusPill = ({ ok, okText, pendingText }) => (
+  <span className={`eh-badge ${ok ? "eh-badge-success" : "eh-badge-warning"}`}>
+    {ok ? <FaCheckCircle /> : <FaClock />}
+    {ok ? okText : pendingText}
+  </span>
+);
 
 const OrderScreen = () => {
   const { id: orderId } = useParams();
-
-  const {
-    data: order,
-    refetch,
-    isLoading: loadingOrder,
-    error,
-  } = useGetOrderDetailsQuery(orderId);
-
-  console.log(order);
-
+  const { data: order, isLoading: loadingOrder, error } = useGetOrderDetailsQuery(orderId);
   const [makePayment, { isLoading: loadingPayment }] = useMakePaymentMutation();
-
-  const [deliverOrder, { isLoading: loadingDeliver }] =
-    useDeliverOrderMutation();
-
-  const { userInfo } = useSelector((state) => state.auth);
-
-  const paymentHandler = async () => {
-    try {
-      await makePayment({
-        orderId,
-      }).then((res) => {
-        window.location.replace(res.data.payment_url);
-        console.log(res.data.payment_url);
-      });
-    } catch (err) {
-      toast.error(err);
-    }
-  };
-
-  const deliverHandler = async () => {
-    await deliverOrder(orderId);
-    refetch();
-    toast.success("Delivered Successfull");
-  };
-
-  //For Paypal
-
+  const [deliverOrder, { isLoading: loadingDeliver }] = useDeliverOrderMutation();
   const [payOrder, { isLoading: loadingPay }] = usePayOrderMutation();
-
+  const { userInfo } = useSelector((state) => state.auth);
   const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
-
-  const {
-    data: paypal,
-    isLoading: loadingPayPal,
-    error: errorPayPal,
-  } = useGetPaypalClientIdQuery();
+  const { data: paypal, isLoading: loadingPayPal, error: errorPayPal } = useGetPaypalClientIdQuery();
 
   useEffect(() => {
-    if (!errorPayPal && !loadingPayPal && paypal.clientId) {
-      const loadPaypalScript = async () => {
+    if (!errorPayPal && !loadingPayPal && paypal?.clientId) {
+      if (order && !order.isPaid && !window.paypal) {
         paypalDispatch({
           type: "resetOptions",
-          value: {
-            "client-id": paypal.clientId,
-            currency: "USD",
-          },
+          value: { "client-id": paypal.clientId, currency: "USD" },
         });
         paypalDispatch({ type: "setLoadingStatus", value: "pending" });
-      };
-      if (order && !order.isPaid) {
-        if (!window.paypal) {
-          loadPaypalScript();
-        }
       }
     }
   }, [errorPayPal, loadingPayPal, order, paypal, paypalDispatch]);
 
+  const aamarPayHandler = async () => {
+    try {
+      const res = await makePayment(orderId).unwrap();
+      if (res?.payment_url) {
+        window.location.assign(res.payment_url);
+      } else {
+        toast.error("Payment gateway did not return a payment URL");
+      }
+    } catch (err) {
+      toast.error(err?.data?.message || "Unable to start payment");
+    }
+  };
+
+  const deliverHandler = async () => {
+    try {
+      await deliverOrder(orderId).unwrap();
+      toast.success("Order marked as delivered");
+    } catch (err) {
+      toast.error(err?.data?.message || "Unable to update order");
+    }
+  };
+
   function onApprove(data, actions) {
-    return actions.order.capture().then(async function (details) {
+    return actions.order.capture().then(async (details) => {
       try {
-        await payOrder({ orderId, details });
-        refetch();
-        toast.success("Payment Successfull");
+        await payOrder({ orderId, details }).unwrap();
+        toast.success("Payment successful");
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(err?.data?.message || "Payment recorded but failed to update order");
       }
     });
   }
 
-  function onError(err) {
-    toast.error(err.message);
-  }
+  const onError = (err) => toast.error(err?.message || "PayPal error");
 
   function createOrder(data, actions) {
     return actions.order
       .create({
-        purchase_units: [
-          {
-            amount: { value: order.totalPrice },
-          },
-        ],
+        purchase_units: [{ amount: { value: Number(order.totalPrice).toFixed(2) } }],
       })
-      .then((orderID) => {
-        return orderID;
-      });
+      .then((orderID) => orderID);
   }
 
-  return loadingOrder ? (
-    <Loader />
-  ) : error ? (
-    <Message variant="danger">{error.data.message}</Message>
-  ) : (
-    <>
-      <Container>
-        {/* <h1>Order Id: {order._id}</h1> */}
-        <MDBCard className="mb-5 mt-5">
-          <MDBCardBody>
-            <Row>
-              <Col md={8}>
-                <ListGroup variant="flush">
-                  <ListGroup.Item>
-                    <h2>Shipping</h2>
-                    <p>
-                      <strong>Name: </strong> {order.shippingAddress.name}
-                    </p>
-                    <p>
-                      <strong>Email: </strong>{" "}
-                      <a href={`mailto:${order.user.email}`}>
-                        {order.user.email}
-                      </a>
-                    </p>
-                    <p>
-                      <strong>Address: </strong>
-                      {order.shippingAddress.address},
-                      {order.shippingAddress.postalCode},{" "}
-                      {order.shippingAddress.city}{" "}
-                    </p>
-                    <p>
-                      <strong>Contact: </strong>
-                      {order.shippingAddress.contact}
-                    </p>
-                    {order.isDelivered ? (
-                      <Message variant="success">
-                        Delivered on {order.deliveredAt.substr(0, 10)}
-                      </Message>
-                    ) : (
-                      <Message variant="danger">Not Delivered</Message>
-                    )}
-                  </ListGroup.Item>
+  if (loadingOrder) return <Loader text="Loading order…" />;
 
-                  <ListGroup.Item>
-                    <h2>Payment Method</h2>
-                    <p>
-                      <strong>Method: </strong>
-                      {order.paymentMethod}
-                    </p>
-                    {order.isPaid ? (
-                      <Message variant="success">
-                        Paid on {order.paidAt.substr(0, 10)}
-                      </Message>
-                    ) : (
-                      <Message variant="danger">Not Paid</Message>
-                    )}
-                  </ListGroup.Item>
+  if (error) {
+    return (
+      <div className="eh-container eh-page">
+        <Message variant="danger">{error?.data?.message || "Order not found."}</Message>
+        <Link to="/myprofile" className="btn btn-light">
+          <FaArrowLeft className="me-2" /> Back to dashboard
+        </Link>
+      </div>
+    );
+  }
 
-                  <ListGroup.Item>
-                    <h2>Order Items</h2>
-                    {order.orderItems.length === 0 ? (
-                      <Message>Order is empty</Message>
-                    ) : (
-                      <ListGroup variant="flush">
-                        {order.orderItems.map((item, index) => (
-                          <ListGroup.Item key={index}>
-                            <Row>
-                              <Col md={1}>
-                                <Image
-                                  src={item.image}
-                                  alt={item.name}
-                                  fluid
-                                  rounded
-                                />
-                              </Col>
-                              <Col>
-                                <Link to={`/med/${item.med}`}>{item.name}</Link>
-                              </Col>
-                              <Col md={4}>
-                                {item.qty} x ৳{item.price} = ৳
-                                {item.qty * item.price}
-                              </Col>
-                            </Row>
-                          </ListGroup.Item>
-                        ))}
-                      </ListGroup>
-                    )}
-                  </ListGroup.Item>
-                </ListGroup>
-              </Col>
-              <Col md={4}>
-                <Card>
-                  <ListGroup variant="flush">
-                    <ListGroup.Item>
-                      <h2>Order Summary</h2>
-                    </ListGroup.Item>
-                    <ListGroup.Item>
-                      <Row>
-                        <Col>Items</Col>
-                        <Col>৳{order.itemsPrice}</Col>
-                      </Row>
-                    </ListGroup.Item>
-                    <ListGroup.Item>
-                      <Row>
-                        <Col>Shipping</Col>
-                        <Col>৳{order.shippingPrice}</Col>
-                      </Row>
-                    </ListGroup.Item>
-                    <ListGroup.Item>
-                      <Row>
-                        <Col>Total</Col>
-                        <Col>৳{order.totalPrice}</Col>
-                      </Row>
-                    </ListGroup.Item>
+  const isPayPal = order.paymentMethod === "PayPal" || order.paymentMethod === "Paypal";
+  const canPay = !order.isPaid && !userInfo?.isAdmin;
 
-                    {!order.isPaid && !userInfo.isAdmin && (
-                      <ListGroup.Item>
-                        {order.paymentMethod === "PayPal" || order.paymentMethod == "Paypal" ? (
-                          <>
-                            {loadingPayPal && <Loader />}
-                            {isPending && <Loader />}
-                            <div>
-                              <div>
-                                <PayPalButtons
-                                  createOrder={createOrder}
-                                  onApprove={onApprove}
-                                  onError={onError}
-                                ></PayPalButtons>
-                              </div>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                          <Button
-                            type="button"
-                            className="btn btn-danger btn-block text-capitalize fw-bold fs-5 p-3 text-black"
-                            onClick={paymentHandler}
-                          >
-                            AamarPay
-                          </Button>
-                          {loadingPayment && <Loader />}
-                          </>
-                        )}
-                      </ListGroup.Item>
-                    )}
+  return (
+    <div className="eh-container eh-page">
+      <Link to={userInfo?.isAdmin ? "/admin/orderlist" : "/myprofile"} className="btn btn-light btn-sm mb-4">
+        <FaArrowLeft className="me-2" /> Back
+      </Link>
 
-                    {loadingDeliver && <Loader />}
+      <div className="eh-page-head">
+        <div>
+          <span className="eh-eyebrow">
+            <FaBoxOpen /> Order {shortId(order._id)}
+          </span>
+          <h1>Order details</h1>
+          <p>Placed on {formatDate(order.createdAt)}</p>
+        </div>
+        <div className="d-flex flex-wrap gap-2">
+          <StatusPill ok={order.isPaid} okText="Paid" pendingText="Payment pending" />
+          <StatusPill ok={order.isDelivered} okText="Delivered" pendingText="Not delivered" />
+        </div>
+      </div>
 
-                    {userInfo &&
-                      userInfo.isAdmin &&
-                      order.isPaid &&
-                      !order.isDelivered && (
-                        <ListGroup.Item>
-                          <Button
-                            type="button"
-                            className="btn btn-block"
-                            onClick={deliverHandler}
-                          >
-                            Mark As Delivered
-                          </Button>
-                        </ListGroup.Item>
-                      )}
-                  </ListGroup>
-                </Card>
-              </Col>
-            </Row>
-          </MDBCardBody>
-        </MDBCard>
-      </Container>
-    </>
+      <div className="eh-detail-layout">
+        <div className="d-flex flex-column gap-4">
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaMapMarkerAlt style={{ color: "var(--eh-primary)" }} /> Shipping
+            </h2>
+            <p className="mb-1">
+              <strong>{order.shippingAddress.name}</strong>
+            </p>
+            <p className="mb-1 eh-muted">
+              {order.shippingAddress.address}, {order.shippingAddress.city} {order.shippingAddress.postalCode}
+            </p>
+            <p className="mb-1 eh-muted">Contact: {order.shippingAddress.contact}</p>
+            {order.user?.email && (
+              <p className="mb-0 eh-muted">
+                Email: <a href={`mailto:${order.user.email}`}>{order.user.email}</a>
+              </p>
+            )}
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaCreditCard style={{ color: "var(--eh-primary)" }} /> Payment
+            </h2>
+            <p className="mb-2">
+              Method: <strong>{order.paymentMethod}</strong>
+            </p>
+            {order.isPaid ? (
+              <Message variant="success">Paid on {formatDate(order.paidAt)}</Message>
+            ) : (
+              <Message variant="warning">Payment has not been completed yet.</Message>
+            )}
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-2">Items</h2>
+            {order.orderItems.map((item, index) => (
+              <div key={index} className="eh-line-item">
+                <img src={item.image} alt={item.name} />
+                <div className="min-w-0">
+                  <Link to={`/med/${item.med}`} className="eh-li-name d-block text-truncate">
+                    {item.name}
+                  </Link>
+                  <span className="eh-li-sub">
+                    {item.qty} × {formatTaka(item.price)}
+                  </span>
+                </div>
+                <span className="eh-li-price">{formatTaka(item.qty * item.price)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="eh-card eh-card-pad">
+          <h2 className="eh-card-title mb-3">Summary</h2>
+          <div className="eh-detail-row">
+            <span className="label">Items</span>
+            <span className="value">{formatTaka(order.itemsPrice)}</span>
+          </div>
+          <div className="eh-detail-row">
+            <span className="label">
+              <FaTruck className="me-1" /> Shipping
+            </span>
+            <span className="value">{formatTaka(order.shippingPrice)}</span>
+          </div>
+          <div className="eh-detail-row total">
+            <span className="label">Total</span>
+            <span className="value">{formatTaka(order.totalPrice)}</span>
+          </div>
+
+          {canPay && (
+            <div className="mt-3">
+              {isPayPal ? (
+                <>
+                  {loadingPayPal && <Loader text="Preparing PayPal…" size="sm" />}
+                  {errorPayPal && <Message variant="danger">PayPal is currently unavailable.</Message>}
+                  {isPending && <Loader text="Loading PayPal…" size="sm" />}
+                  {loadingPay && <Loader text="Confirming payment…" size="sm" />}
+                  {paypal?.clientId ? (
+                    <PayPalButtons
+                      style={{ layout: "vertical", shape: "rect", label: "pay" }}
+                      createOrder={createOrder}
+                      onApprove={onApprove}
+                      onError={onError}
+                    />
+                  ) : (
+                    !loadingPayPal && !errorPayPal && (
+                      <Message variant="warning">PayPal is not configured on this server.</Message>
+                    )
+                  )}
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  className="w-100"
+                  disabled={loadingPayment}
+                  onClick={aamarPayHandler}
+                >
+                  {loadingPayment ? "Redirecting to AamarPay…" : "Pay with AamarPay"}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {userInfo?.isAdmin && order.isPaid && !order.isDelivered && (
+            <Button
+              type="button"
+              variant="primary"
+              className="w-100 mt-3"
+              disabled={loadingDeliver}
+              onClick={deliverHandler}
+            >
+              {loadingDeliver ? "Updating…" : "Mark as delivered"}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 };
 

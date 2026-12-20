@@ -1,21 +1,13 @@
-import React, { useState } from "react";
-import {
-  MDBContainer,
-  MDBRow,
-  MDBCol,
-  MDBCard,
-  MDBCardBody,
-} from "mdb-react-ui-kit";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Form, Button } from "react-bootstrap";
-import { Box } from "@material-ui/core";
-import { FaKey } from "react-icons/fa";
-import { useResetPasswordMutation } from "../slices/usersApiSlice";
-import { useParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { FaLock, FaKey, FaArrowLeft } from "react-icons/fa";
 import { toast } from "react-toastify";
+import { useResetPasswordMutation } from "../slices/usersApiSlice";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const navigate = useNavigate();
   const { id, token } = useParams();
 
@@ -23,90 +15,86 @@ const ResetPassword = () => {
 
   const submitHandler = async (e) => {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
     try {
-      await updatePassword({
-        password: password,
-        id: id,
-        token: token,
-      }).unwrap();
+      await updatePassword({ password, id, token }).unwrap();
       setPassword("");
-      toast.success("Password Updated Successfully");
-      setTimeout(() => {
-        navigate("/login");
-      }, 2300);
+      setConfirmPassword("");
+      toast.success("Password updated successfully. Please sign in.");
+      navigate("/login");
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(err?.data?.message || "Unable to reset password.");
     }
   };
 
   return (
-    <div style={{ minHeight: "770px", backgroundColor: "#172b4d" }}>
-      <MDBContainer className="py-5 h-100">
-        <MDBRow className="d-flex justify-content-center align-items-center h-80">
-          <MDBCol lg="8" className="mb-4 mb-lg-0 mt-5">
-            <MDBCard
-              className="mb-3 align-items-center"
-              style={{ borderRadius: ".5rem" }}
-            >
-              <MDBCardBody>
-                <FaKey style={{ width: "16rem", height: "12rem" }} />
-                <h2 class="text-center">Change password</h2>
-                <p>You can change your password here.</p>
+    <div className="eh-auth">
+      <div className="eh-auth-art">
+        <div>
+          <span className="eh-eyebrow" style={{ background: "rgba(255,255,255,.12)", color: "#99f6e4", borderColor: "rgba(255,255,255,.18)" }}>
+            <FaKey /> Account recovery
+          </span>
+          <h2>Choose a strong new password.</h2>
+          <p>
+            Use at least 6 characters, mixing letters and numbers for better
+            security.
+          </p>
+        </div>
+      </div>
 
-                <Form onSubmit={submitHandler}>
-                  <Form.Group className="my-2" controlId="password">
-                    <div class="input-group">
-                      <div class="input-group-prepend">
-                        <span class="input-group-text">
-                          <span className="fa fa-lock"></span>
-                        </span>
-                      </div>
-                      <Form.Control
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        type="password"
-                        id="password"
-                        class="form-control"
-                        name="password"
-                        placeholder="Enter New Password"
-                        required="required"
-                      ></Form.Control>
-                    </div>
-                  </Form.Group>
-                  {password.length > 3 ? (
-                    <p className="text-muted font-bold">
-                      password strength:{" "}
-                      <span className="text-success font-weight-700">
-                        strong
-                      </span>
-                    </p>
-                  ) : password.length > 0 ? (
-                    <p className="text-muted font-bold">
-                      password strength:{" "}
-                      <span className="text-danger font-weight-700">
-                        too weak
-                      </span>
-                    </p>
-                  ) : (
-                    ""
-                  )}
-                  <div className="text-center">
-                    <Box
-                      textAlign="center"
-                      marginTop="1.5rem"
-                      marginBottom="1.5rem"
-                    >
-                      <Button type="submit" color="primary" variant="primary">
-                        Change Password
-                      </Button>
-                    </Box>
-                  </div>
-                </Form>
-              </MDBCardBody>
-            </MDBCard>
-          </MDBCol>
-        </MDBRow>
-      </MDBContainer>
+      <div className="eh-auth-panel">
+        <div className="eh-auth-card eh-animate-in eh-animate-in">
+          <h1>Set a new password</h1>
+          <p className="eh-sub">Your new password will be used for all future sign-ins.</p>
+          <Form onSubmit={submitHandler}>
+            <Form.Group className="mb-3" controlId="password">
+              <Form.Label>New password</Form.Label>
+              <div className="eh-input-icon">
+                <FaLock />
+                <Form.Control
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  type="password"
+                  name="password"
+                  placeholder="At least 6 characters"
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+            </Form.Group>
+            <Form.Group className="mb-4" controlId="confirmPassword">
+              <Form.Label>Confirm new password</Form.Label>
+              <div className="eh-input-icon">
+                <FaLock />
+                <Form.Control
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  type="password"
+                  name="confirmPassword"
+                  placeholder="Repeat your password"
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+            </Form.Group>
+            <Button type="submit" variant="primary" size="lg" className="w-100" disabled={isLoading}>
+              {isLoading ? "Updating…" : "Change password"}
+            </Button>
+          </Form>
+          <div className="eh-auth-foot">
+            <Link to="/login" className="fw-semibold">
+              <FaArrowLeft className="me-1" size={11} /> Back to sign in
+            </Link>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

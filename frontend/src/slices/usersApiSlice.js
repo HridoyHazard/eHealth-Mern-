@@ -12,7 +12,7 @@ export const userApiSlice = apiSlice.injectEndpoints({
     }),
     register: builder.mutation({
       query: (data) => ({
-        url: `${USERS_URL}`,
+        url: USERS_URL,
         method: "POST",
         body: data,
       }),
@@ -25,7 +25,7 @@ export const userApiSlice = apiSlice.injectEndpoints({
       }),
     }),
     resetPassword: builder.mutation({
-      query: ({id, password, token}) => ({
+      query: ({ id, password, token }) => ({
         url: `${USERS_URL}/resetpassword/${id}/${token}`,
         method: "POST",
         body: { password },
@@ -37,7 +37,6 @@ export const userApiSlice = apiSlice.injectEndpoints({
         method: "GET",
       }),
     }),
-
     logout: builder.mutation({
       query: () => ({
         url: `${USERS_URL}/logout`,
@@ -55,20 +54,22 @@ export const userApiSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: USERS_URL,
       }),
-      providesTags: ["User"],
-      keepUnusedDataFor: 5,
+      providesTags: ["Users"],
+      keepUnusedDataFor: 30,
     }),
     deleteUser: builder.mutation({
       query: (userId) => ({
         url: `${USERS_URL}/${userId}`,
         method: "DELETE",
       }),
+      invalidatesTags: ["Users"],
     }),
     getUserDetails: builder.query({
       query: (id) => ({
         url: `${USERS_URL}/${id}`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: (result, error, id) => [{ type: "Users", id }],
+      keepUnusedDataFor: 30,
     }),
     updateUser: builder.mutation({
       query: (data) => ({
@@ -76,7 +77,7 @@ export const userApiSlice = apiSlice.injectEndpoints({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["User"],
+      invalidatesTags: ["Users"],
     }),
   }),
 });

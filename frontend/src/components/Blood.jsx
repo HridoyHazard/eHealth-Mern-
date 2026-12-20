@@ -1,39 +1,23 @@
-import { Card } from "react-bootstrap";
 import { Link } from "react-router-dom";
-import "../assets/styles/blood.css";
+import { FaMapMarkerAlt } from "react-icons/fa";
 
 const Blood = ({ blood }) => {
   return (
-    <div className="mb-3 mx-4 bloodcard">
-      <Link
-        style={{ textDecoration: "none" }}
-        className="imgBx"
-        to={`/blood/${blood._id}`}
-      >
-        <img
-          className="img-fluid"
-          style={{ height: "240px", width: "100%" }}
-          src={blood.image}
-        />
-      </Link>
-      <div className="text-center name">
-        <Link style={{ textDecoration: "none" }} to={`/blood/${blood._id}`}>
-          <span>{blood.name}</span>
-        </Link>
+    <Link to={`/blood/${blood._id}`} className="eh-donor-card text-decoration-none">
+      <img src={blood.image} alt={blood.name} className="eh-donor-photo" loading="lazy" />
+      <div className="flex-grow-1 min-w-0">
+        <h3 className="text-truncate">{blood.name}</h3>
+        <p className="d-flex align-items-center gap-1 text-truncate">
+          <FaMapMarkerAlt /> {blood.address}
+        </p>
+        <p>
+          Age {blood.age} · Last donated {blood.lastdonate}
+        </p>
       </div>
-      <div className="group text-center">
-        <strong>
-          <span>
-            Group : <span className="text-danger">{blood.group}</span>
-          </span>
-        </strong>
-        <strong>
-          <p>
-            Age : <span className="text-success">{blood.age}</span>
-          </p>
-        </strong>
-      </div>
-    </div>
+      <span className="eh-blood-chip" title={`Blood group ${blood.group}`}>
+        {blood.group}
+      </span>
+    </Link>
   );
 };
 

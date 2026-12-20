@@ -1,231 +1,166 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { Button } from "react-bootstrap";
 import {
-  Button,
-  Row,
-  Col,
-  ListGroup,
-  Image,
-  Card,
-  ListGroupItem,
-  Container,
-} from "react-bootstrap";
+  FaArrowLeft,
+  FaCalendarAlt,
+  FaCheckCircle,
+  FaClock,
+  FaHospital,
+  FaStethoscope,
+  FaUser,
+} from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import Message from "../../components/Message";
-import Loader from "../../components/Loader";
+import AppointmentSteps from "../../components/AppointmentSteps";
 import { useCreateAppointmentMutation } from "../../slices/appointmentsApiSlice";
 import {
   cleardoctorInfo,
   clearAddress,
   clearDateNTime,
 } from "../../slices/choiceSlice";
-import AppointmentSteps from "../../components/AppointmentSteps";
-import FormContainer from "../../components/FormContainer";
+import { formatDateTime } from "../../utils/format";
 
 const PlaceAppointmentScreen = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-
   const choice = useSelector((state) => state.choice);
+  const { doctorInfo = [], Address = {}, DateTime = {} } = choice;
 
-  const [createAppointment, { isLoading, error }] =
-    useCreateAppointmentMutation();
+  const [createAppointment, { isLoading, error }] = useCreateAppointmentMutation();
 
   useEffect(() => {
-    if (!choice.Address.address) {
-      navigate("/appointmentaddress");
+    if (!doctorInfo.length) {
+      navigate("/Doctor", { replace: true });
+    } else if (!DateTime.dateTime) {
+      navigate("/appointmentdate", { replace: true });
+    } else if (!Address.address) {
+      navigate("/appointmentaddress", { replace: true });
     }
-  }, [choice.Address.address, navigate]);
-
-  const currentHour = new Date(choice.DateTime.selectedTime);
-  const startHour = new Date();
-  startHour.setHours(17, 59, 0);
-  const endHour = new Date();
-  endHour.setHours(23, 30, 0);
-
-  let check = false;
+  }, [doctorInfo.length, DateTime.dateTime, Address.address, navigate]);
 
   const placeAppointmentHandler = async () => {
     try {
       const res = await createAppointment({
-        appointmentItems: choice.doctorInfo,
-        address: choice.Address,
-        time: currentHour,
+        appointmentItems: doctorInfo.map((d) => ({ _id: d._id })),
+        address: Address,
+        time: DateTime.dateTime,
       }).unwrap();
-      dispatch(clearDateNTime(), dispatch(cleardoctorInfo()));
+      dispatch(clearDateNTime());
+      dispatch(clearAddress());
+      dispatch(cleardoctorInfo());
+      toast.success("Appointment booked successfully");
       navigate(`/appointment/${res._id}`);
     } catch (err) {
-      toast.error("Time Slot Is Already Booked. Plz Select Another Time");
+      toast.error(err?.data?.message || "Unable to book appointment. Please try another slot.");
     }
   };
 
-  // console.log(currentHour.getHours());
-  // console.log(startHour.getHours());
-  // console.log(endHour.getHours());
+  const cancelHandler = () => {
+    dispatch(clearAddress());
+    dispatch(cleardoctorInfo());
+    dispatch(clearDateNTime());
+    navigate("/Doctor");
+  };
+
+  if (!doctorInfo.length || !DateTime.dateTime || !Address.address) return null;
 
   return (
-    <>
-      <Container>
-        {choice.doctorInfo.length !== 0 && (
-          <FormContainer>
-            <AppointmentSteps steps={3} />
-          </FormContainer>
-        )}
-        <Row className="mt-3">
-          <Col md={8}>
-            <ListGroup variant="flush">
-              <ListGroup.Item>
-                <h2>Patient Informations</h2>
-                {choice.doctorInfo.length === 0 ? (
-                  <Message>Patient Information is empty</Message>
-                ) : (
-                  <p>
-                    <strong>Name: </strong>
-                    {choice.Address.name}
-                    <br></br>
-                    <strong>Address: </strong>
-                    {choice.Address.address}
-                    <br></br>
-                    <strong>Contact: </strong>
-                    {choice.Address.contact}
-                    <br></br>
-                  </p>
-                )}
-              </ListGroup.Item>
-              <ListGroup.Item>
-                {currentHour.getHours() >= startHour.getHours() &&
-                currentHour.getHours() < endHour.getHours()
-                  ? ((check = true),
-                    (
-                      <Message variant="success">
-                        Your Appointment is between Doctor Schedule You Can Take
-                        The Appointment
-                      </Message>
-                    ))
-                  : ((check = false),
-                    (
-                      <Message variant="danger">
-                        Your Appointment is not between Doctor Schedule
-                      </Message>
-                    ))}
-              </ListGroup.Item>
-              <ListGroup.Item>
-                <h2>Doctor Information</h2>
-                {choice.doctorInfo.length === 0 ? (
-                  <Message>Your Appointment is empty</Message>
-                ) : (
-                  <ListGroup variant="flush">
-                    {choice.doctorInfo.map((item, index) => (
-                      <ListGroup.Item key={index}>
-                        <Row>
-                          <Col md={1}>
-                            <Image
-                              src={item.image}
-                              alt={item.name}
-                              fluid
-                              rounded
-                            />
-                          </Col>
-                          <Col>
-                            <Link to={`/doctor/${item._id}`}>{item.name}</Link>
-                          </Col>
-                        </Row>
-                        <br />
-                        <p>
-                          <strong>Specialist: </strong> {item.specialist}
-                        </p>
-                        <br />
-                        <p>
-                          <strong>Degree: </strong> {item.degree}
-                        </p>
-                        <br />
-                        <p>
-                          <strong>Chamber: </strong> {item.chamber}
-                        </p>
-                      </ListGroup.Item>
-                    ))}
-                  </ListGroup>
-                )}
-              </ListGroup.Item>
-            </ListGroup>
-          </Col>
-          <Col md={4}>
-            <Card>
-              <ListGroup variant="flush">
-                <ListGroup.Item>
-                  <h2>Appointment Summary</h2>
-                </ListGroup.Item>
-                {choice.doctorInfo.length !== 0 && (
-                  <ListGroupItem>
-                    <Row>
-                      <Col>Name</Col>
-                      <Col>{choice.Address.name}</Col>
-                    </Row>
-                    <br />
-                    <Row>
-                      <Col>Contact Info</Col>
-                      <Col>{choice.Address.contact}</Col>
-                    </Row>
-                    <br />
-                    <Row>
-                      <Col>Address</Col>
-                      <Col>{choice.Address.address}</Col>
-                    </Row>
-                  </ListGroupItem>
-                )}
-                {choice.doctorInfo.map((item, index) => (
-                  <ListGroup.Item key={index}>
-                    <Row>
-                      <Col>Chamber</Col>
-                      <Col>{item.chamber}</Col>
-                    </Row>
-                    <br />
-                    <Row>
-                      <Col>Available</Col>
-                      <Col>{item.available}</Col>
-                    </Row>
-                    <br />
-                    <Row>
-                      <Col>Specialist</Col>
-                      <Col>{item.specialist}</Col>
-                    </Row>
-                  </ListGroup.Item>
-                ))}
-                {error && (
-                  <Message variant="danger">{error.data.message}</Message>
-                )}
-                {check === true && (
-                  <ListGroup.Item>
-                    <Button
-                      type="button"
-                      className="btn-block"
-                      disabled={choice.doctorInfo.length === 0}
-                      onClick={placeAppointmentHandler}
-                    >
-                      Place Appointment
-                    </Button>
-                    <Button
-                      type="button"
-                      className="btn-block"
-                      onClick={() => {
-                        dispatch(clearAddress());
-                        dispatch(cleardoctorInfo());
-                        dispatch(clearDateNTime());
-                        navigate("/Doctor");
-                      }}
-                    >
-                      Cancel Appointment
-                    </Button>
-                    {isLoading && <Loader />}
-                  </ListGroup.Item>
-                )}
-              </ListGroup>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-    </>
+    <div className="eh-container eh-page">
+      <AppointmentSteps steps={3} />
+
+      <div className="eh-detail-layout">
+        <div className="d-flex flex-column gap-4">
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaCalendarAlt style={{ color: "var(--eh-primary)" }} /> Appointment schedule
+            </h2>
+            <div className="eh-detail-row">
+              <span className="label">
+                <FaClock className="me-1" /> Date &amp; time
+              </span>
+              <span className="value">{formatDateTime(DateTime.dateTime)}</span>
+            </div>
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaUser style={{ color: "var(--eh-primary)" }} /> Patient information
+            </h2>
+            <div className="eh-detail-row">
+              <span className="label">Name</span>
+              <span className="value">{Address.name}</span>
+            </div>
+            <div className="eh-detail-row">
+              <span className="label">Contact</span>
+              <span className="value">{Address.contact}</span>
+            </div>
+            <div className="eh-detail-row">
+              <span className="label">Address</span>
+              <span className="value">{Address.address}</span>
+            </div>
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">Doctor</h2>
+            {doctorInfo.map((item) => (
+              <div key={item._id} className="d-flex gap-3 align-items-center">
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="eh-doctor-photo"
+                  style={{ width: 72, height: 72, marginBottom: 0, borderWidth: 3 }}
+                />
+                <div>
+                  <Link to={`/doctor/${item._id}`} className="fw-bold d-block">
+                    {item.name}
+                  </Link>
+                  <span className="eh-muted eh-text-sm d-block">
+                    <FaStethoscope className="me-1" /> {item.specialist}
+                  </span>
+                  <span className="eh-muted eh-text-sm d-block">
+                    <FaHospital className="me-1" /> {item.chamber} · {item.available}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="eh-card eh-card-pad">
+          <h2 className="eh-card-title mb-3">Confirm appointment</h2>
+          <p className="eh-muted eh-text-sm">
+            Please review the details above. Our team will confirm your
+            appointment shortly.
+          </p>
+
+          {error && (
+            <Message variant="danger">{error?.data?.message || "Unable to book appointment."}</Message>
+          )}
+
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            className="w-100 mt-2"
+            disabled={isLoading}
+            onClick={placeAppointmentHandler}
+          >
+            {isLoading ? (
+              "Booking…"
+            ) : (
+              <>
+                <FaCheckCircle className="me-2" /> Place appointment
+              </>
+            )}
+          </Button>
+          <Button type="button" variant="light" className="w-100 mt-2" onClick={cancelHandler}>
+            <FaArrowLeft className="me-2" /> Cancel and choose another doctor
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 };
 

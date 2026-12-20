@@ -1,25 +1,15 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import StepProgressBar from "react-step-progress";
-import "../assets/styles/steps.css";
+import Steps from "./Steps";
 
-const AppointmentSteps = ({ steps }) => {
+// steps: 1 = date & time, 2 = patient info, 3 = confirm
+const AppointmentSteps = ({ steps = 0 }) => {
   return (
-    <StepProgressBar
-      startingStep={steps}
+    <Steps
+      current={steps}
       steps={[
-        {
-          label: <Link to="/login">Login</Link>,
-        },
-        {
-          label: <Link to="/appointmentdate">Date & Time</Link>,
-        },
-        {
-          label: <Link to="/appointmentaddress">Patient Info</Link>,
-        },
-        {
-          label: <Link to="/placeappointment">Place Appointment</Link>,
-        },
+        { label: "Doctor", to: "/Doctor" },
+        { label: "Date & time", to: "/appointmentdate" },
+        { label: "Patient info", to: "/appointmentaddress" },
+        { label: "Confirm", to: "/placeappointment" },
       ]}
     />
   );

@@ -1,36 +1,29 @@
-import React from "react";
 import { Link } from "react-router-dom";
+import { FaArrowRight, FaPills } from "react-icons/fa";
 import doctor from "../images/5790-removebg.png";
-import "../assets/styles/MakeAppointment.css";
+
 const MakeAppointment = () => {
   return (
-    <div style={{ paddingRight: "150px", paddingLeft: "150px" }}>
-      <section className="make-appointment mt-5">
-        <div className="appointment_container">
-          <div className="row">
-            <div className="col-md-5 d-none d-md-block">
-              <img src={doctor} alt="" />
-            </div>
-            <div className="col-md-7 text-white py-5 front">
-              <h5 className="text-uppercase my-2">Medicines</h5>
-              <h1 className="my-4">
-                Purchase Medicines <br /> Today
-              </h1>
-              <p>
-                All kind of medicines are available here at best price. You can purchase
-              </p>
-              <Link
-                variant="contained"
-                to="/Medicine"
-                className=" contact1-form-btn1"
-              >
-                Now
-              </Link>
-            </div>
+    <section className="eh-section-sm">
+      <div className="eh-container">
+        <div className="eh-promo">
+          <div>
+            <span className="eh-eyebrow" style={{ background: "rgba(255,255,255,.12)", color: "#99f6e4", borderColor: "rgba(255,255,255,.18)" }}>
+              <FaPills /> Online pharmacy
+            </span>
+            <h2>Order medicines today, delivered with care.</h2>
+            <p>
+              Every kind of medicine is available at the best price — with
+              secure PayPal and AamarPay checkout and fast home delivery.
+            </p>
+            <Link to="/Medicine" className="btn btn-light btn-lg">
+              Browse medicines <FaArrowRight className="ms-2" size={13} />
+            </Link>
           </div>
+          <img src={doctor} alt="Friendly doctor" loading="lazy" />
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 };
 

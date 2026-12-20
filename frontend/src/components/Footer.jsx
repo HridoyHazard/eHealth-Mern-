@@ -1,81 +1,104 @@
-import React from "react";
-import { CDBSidebarFooter, CDBLink, CDBBox, CDBBtn, CDBIcon } from "cdbreact";
-import logo from "../images/ehealth.svg";
+import { Link } from "react-router-dom";
+import {
+  FaHeartbeat,
+  FaFacebookF,
+  FaTwitter,
+  FaInstagram,
+  FaLinkedinIn,
+  FaCapsules,
+  FaUserMd,
+  FaTint,
+  FaPhoneAlt,
+  FaEnvelope,
+  FaMapMarkerAlt,
+} from "react-icons/fa";
+
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   return (
-    <CDBSidebarFooter
-      className="shadow"
-      style={{
-        background:
-          "linear-gradient(170deg, rgb(0, 198, 167), rgb(30, 77, 146))",
-      }}
-    >
-      <CDBBox
-        display="flex"
-        flex="column"
-        className="mx-auto py-5"
-        style={{ width: "80%" }}
-      >
-        <CDBBox display="flex" justifyContent="between" className="flex-wrap">
-          <CDBBox>
-            <p className="h5 mb-4" style={{ fontWeight: "600" }}>
-              <img alt="logo" src={logo} width="30px" /> eHealth
-            </p>
-
-            <p className="my-3" style={{ width: "250px" }}>
-              We are creating High Quality Resources and tools to Aid developers
-              during the developement of their projects
-            </p>
-            <CDBBox display="flex" className="mt-4">
-              <CDBBtn flat color="dark">
-                <CDBIcon fab icon="facebook-f" />
-              </CDBBtn>
-              <CDBBtn flat color="dark" className="mx-3">
-                <CDBIcon fab icon="twitter" />
-              </CDBBtn>
-              <CDBBtn flat color="dark" className="p-2">
-                <CDBIcon fab icon="instagram" />
-              </CDBBtn>
-            </CDBBox>
-          </CDBBox>
-          <CDBBox>
-            <p className="h5 mb-4" style={{ fontWeight: "600" }}>
+    <footer className="eh-footer">
+      <div className="eh-container">
+        <div className="eh-footer-grid">
+          <div>
+            <Link to="/" className="eh-footer-brand">
+              <span className="eh-brand-mark">
+                <FaHeartbeat />
+              </span>
               eHealth
+            </Link>
+            <p>
+              A complete healthcare platform for buying medicines, booking
+              doctor appointments and connecting blood donors with patients in
+              minutes.
             </p>
-            <CDBBox flex="column" style={{ cursor: "pointer", padding: "0" }}>
-              <CDBLink href="/">Resources</CDBLink>
-              <CDBLink href="/">About Us</CDBLink>
-              <CDBLink href="/">Contact</CDBLink>
-              <CDBLink href="/">Blog</CDBLink>
-            </CDBBox>
-          </CDBBox>
-          <CDBBox>
-            <p className="h5 mb-4" style={{ fontWeight: "600" }}>
-              Help
-            </p>
-            <CDBBox flex="column" style={{ cursor: "pointer", padding: "0" }}>
-              <CDBLink href="/">Support</CDBLink>
-              <CDBLink href="/">Sign Up</CDBLink>
-              <CDBLink href="/">Sign In</CDBLink>
-            </CDBBox>
-          </CDBBox>
-          <CDBBox>
-            <p className="h5 mb-4" style={{ fontWeight: "600" }}>
-              Service
-            </p>
-            <CDBBox flex="column" style={{ cursor: "pointer", padding: "0" }}>
-              <CDBLink href="/">Medicine</CDBLink>
-              <CDBLink href="/">Doctor</CDBLink>
-              <CDBLink href="/">Blood</CDBLink>
-            </CDBBox>
-          </CDBBox>
-        </CDBBox>
-        <small className="text-center mt-5">
-          &copy; eHealth @ {currentYear} All rights reserved.
-        </small>
-      </CDBBox>
-    </CDBSidebarFooter>
+            <div className="eh-footer-social">
+              <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook">
+                <FaFacebookF />
+              </a>
+              <a href="https://twitter.com" target="_blank" rel="noreferrer" aria-label="Twitter">
+                <FaTwitter />
+              </a>
+              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+                <FaInstagram />
+              </a>
+              <a href="https://linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                <FaLinkedinIn />
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <h5>Services</h5>
+            <Link to="/Medicine">
+              <FaCapsules /> Online Pharmacy
+            </Link>
+            <br />
+            <Link to="/Doctor">
+              <FaUserMd /> Doctor Appointments
+            </Link>
+            <br />
+            <Link to="/Blood">
+              <FaTint /> Blood Donation
+            </Link>
+            <br />
+            <Link to="/requestblood">Request Blood</Link>
+          </div>
+
+          <div>
+            <h5>Company</h5>
+            <Link to="/Aboutus">
+              About Us
+            </Link>
+            <br />
+            <Link to="/Contactus">Contact Us</Link>
+            <br />
+            <Link to="/login">Sign In</Link>
+            <br />
+            <Link to="/register">Create Account</Link>
+          </div>
+
+          <div>
+            <h5>Get in touch</h5>
+            <a href="tel:+8801700000000">
+              <FaPhoneAlt /> +880 1700-000000
+            </a>
+            <br />
+            <a href="mailto:support@ehealth.com">
+              <FaEnvelope /> support@ehealth.com
+            </a>
+            <br />
+            <a href="https://maps.google.com" target="_blank" rel="noreferrer">
+              <FaMapMarkerAlt /> Sylhet, Bangladesh
+            </a>
+          </div>
+        </div>
+
+        <div className="eh-footer-bottom">
+          <span>&copy; {currentYear} eHealth. All rights reserved.</span>
+          <span>Built with care for better healthcare.</span>
+        </div>
+      </div>
+    </footer>
   );
 };
 

@@ -1,18 +1,14 @@
 import React from "react";
-import "mdb-react-ui-kit/dist/css/mdb.min.css";
-import "@fortawesome/fontawesome-free/css/all.min.css";
 import ReactDOM from "react-dom/client";
-import { useState } from "react";
 import {
   createBrowserRouter,
   createRoutesFromElements,
   Route,
   RouterProvider,
 } from "react-router-dom";
-import "../src/assets/styles/index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
-// import "./assets/styles/index.css";
-import "./assets/styles/bootstrap.custom.css";
+import "./assets/styles/theme.css";
+import "./assets/styles/index.css";
 import App from "./App";
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { Provider } from "react-redux";
@@ -23,59 +19,44 @@ import AdminRoute from "./components/AdminRoute";
 
 import MedicineScreen from "./Screens/Medicine/MedicineScreen";
 import MedicineScreenDetails from "./Screens/Medicine/MedicineScreenDetails";
-
 import DoctorScreen from "./Screens/Doctor/DoctorScreen";
 import DoctorScreenDetails from "./Screens/Doctor/DoctorScreenDetails";
-
 import BloodScreen from "./Screens/Blood/BloodScreen";
 import BloodScreenDetails from "./Screens/Blood/BloodScreenDetails";
-import BloodCreateScreen from "./Screens/Admin/BloodCreateScreen";
 import RequestBlood from "./Screens/Blood/RequestBlood";
 import RequestBloodScreen from "./Screens/Blood/RequestBloodScreen";
 import RequestBloodListScreen from "./Screens/Admin/RequestBloodListScreen";
-
 import ContactUS from "./Screens/ContactUS";
 import AboutUs from "./Screens/AboutUs";
 import Success from "./Screens/Success";
 import Active from "./Screens/Active";
-
 import CartScreen from "./Screens/Order And Cart/CartScreen";
-
 import LoginScreen from "./Screens/LoginScreen";
 import RegisterScreen from "./Screens/RegisterScreen";
-
 import ShippingScreen from "./Screens/Order And Cart/ShippingScreen";
 import PaymentScreen from "./Screens/Order And Cart/PaymentScreen";
 import PlaceOrderScreen from "./Screens/Order And Cart/PlaceOrderScreen";
 import OrderScreen from "./Screens/Order And Cart/OrderScreen";
-
 import AppointmentScreen from "./Screens/Appointment/AppointmentScreen";
 import AppointmentAddress from "./Screens/Appointment/AppointmentAddress";
 import PlaceAppointmentScreen from "./Screens/Appointment/PlaceAppointmentScreen";
 import AppointmentDate from "./Screens/Appointment/AppointmentDate";
-
 import MyProfileScreen from "./Screens/MyProfileScreen";
 import AdminProfile from "./Screens/Admin/AdminProfile";
 import OrderListScreen from "./Screens/Admin/OrderListScreen";
-//Medicine
 import MedicineListScreen from "./Screens/Admin/MedicineListScreen";
 import MedicineEditScreen from "./Screens/Admin/MedicineEditScreen";
 import MedicineCreateScreen from "./Screens/Admin/MedicineCreateScreen";
-
 import UserListScreen from "./Screens/Admin/UserListScreen";
 import UserEditScreen from "./Screens/Admin/UserEditScreen";
-
 import HomeScreen from "./Screens/HomeScreen";
-
 import DoctorListScreen from "./Screens/Admin/DoctorListScreen";
 import DoctorEditScreen from "./Screens/Admin/DoctorEditScreen";
 import DoctorCreateScreen from "./Screens/Admin/DoctorCreateScreen";
-
 import BloodListScreen from "./Screens/Admin/BloodListScreen";
 import BloodEditScreen from "./Screens/Admin/BloodEditScreen";
-
+import BloodCreateScreen from "./Screens/Admin/BloodCreateScreen";
 import ChatScreen from "./Screens/ChatScreen";
-
 import AppointmentListScreen from "./Screens/Admin/AppointmentListScreen";
 import ForgetPassword from "./Screens/ForgetPassword";
 import ResetPassword from "./Screens/ResetPassword";
@@ -87,7 +68,7 @@ const router = createBrowserRouter(
       <Route path="/Medicine" element={<MedicineScreen />} />
       <Route path="/med/:id" element={<MedicineScreenDetails />} />
       <Route path="/cart" element={<CartScreen />} />
-      <Route path="/login" element={<LoginScreen setAuthenticated={true} />} />
+      <Route path="/login" element={<LoginScreen />} />
       <Route path="/register" element={<RegisterScreen />} />
       <Route path="/Doctor" element={<DoctorScreen />} />
       <Route path="/doctor/:id" element={<DoctorScreenDetails />} />
@@ -99,7 +80,8 @@ const router = createBrowserRouter(
       <Route path="/forgetpassword" element={<ForgetPassword />} />
       <Route path="/resetpassword/:id/:token" element={<ResetPassword />} />
       <Route path="/active/:token" element={<Active />} />
-      //All Private Routes
+
+      {/* Private routes */}
       <Route path="" element={<PrivateRoute />}>
         <Route path="/success" element={<Success />} />
         <Route path="/shipping" element={<ShippingScreen />} />
@@ -115,28 +97,20 @@ const router = createBrowserRouter(
         <Route path="/request/:id" element={<RequestBloodScreen />} />
         <Route path="/chat" element={<ChatScreen />} />
       </Route>
-      //All Admin Routes
+
+      {/* Admin routes */}
       <Route path="" element={<AdminRoute />}>
         <Route path="/admin/orderlist" element={<OrderListScreen />} />
-        <Route
-          path="/admin/appointmentlist"
-          element={<AppointmentListScreen />}
-        />
+        <Route path="/admin/appointmentlist" element={<AppointmentListScreen />} />
         <Route path="/admin/requestlist" element={<RequestBloodListScreen />} />
         <Route path="/admin/medicinelist" element={<MedicineListScreen />} />
         <Route path="/admin/med/:id/edit" element={<MedicineEditScreen />} />
-        <Route
-          path="/admin/med/:id/create"
-          element={<MedicineCreateScreen />}
-        />
+        <Route path="/admin/med/:id/create" element={<MedicineCreateScreen />} />
         <Route path="/admin/userlist" element={<UserListScreen />} />
         <Route path="/admin/user/:id/edit" element={<UserEditScreen />} />
         <Route path="/admin/doctorlist" element={<DoctorListScreen />} />
         <Route path="/admin/doctor/:id/edit" element={<DoctorEditScreen />} />
-        <Route
-          path="/admin/doctor/:id/create"
-          element={<DoctorCreateScreen />}
-        />
+        <Route path="/admin/doctor/:id/create" element={<DoctorCreateScreen />} />
         <Route path="/admin/bloodlist" element={<BloodListScreen />} />
         <Route path="/admin/blood/:id/edit" element={<BloodEditScreen />} />
         <Route path="/admin/blood/:id/create" element={<BloodCreateScreen />} />
@@ -146,14 +120,15 @@ const router = createBrowserRouter(
     </Route>
   )
 );
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
-  // <React.StrictMode>
+  <React.StrictMode>
     <Provider store={store}>
       <PayPalScriptProvider deferLoading={true}>
         <RouterProvider router={router} />
       </PayPalScriptProvider>
     </Provider>
-  // </React.StrictMode>
+  </React.StrictMode>
 );
 reportWebVitals();

@@ -1,223 +1,218 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Form, Button } from "react-bootstrap";
 import {
-  ListGroupItem,
-  ListGroup,
-  Col,
-  Row,
-  Card,
-  Button,
-  Image,
-  Form,
-  Container,
-} from "react-bootstrap";
+  FaArrowLeft,
+  FaCartPlus,
+  FaMinus,
+  FaPlus,
+  FaCheckCircle,
+  FaTimesCircle,
+  FaStar,
+} from "react-icons/fa";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import Rating from "../../components/Rating";
 import Loader from "../../components/Loader";
 import Message from "../../components/Message";
-import { useState } from "react";
+import EmptyState from "../../components/EmptyState";
 import { addToCart } from "../../slices/cartSlice";
-import { useDispatch, useSelector } from "react-redux";
-import { toast } from "react-toastify";
 import {
   useGetMedicineDetailsQuery,
   useCreateReviewMutation,
 } from "../../slices/medsApiSlice";
+import { formatDate, formatTaka } from "../../utils/format";
 
 const MedicineScreenDetails = () => {
   const { id: medId } = useParams();
-
   const dispatch = useDispatch();
 
   const [qty, setQty] = useState(1);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
 
-  const {
-    data: med,
-    isLoading,
-    refetch,
-    error,
-  } = useGetMedicineDetailsQuery(medId);
-
-  const [createReview, { isLoading: loadingMedicineReview }] =
-    useCreateReviewMutation();
-
+  const { data: med, isLoading, error } = useGetMedicineDetailsQuery(medId);
+  const [createReview, { isLoading: loadingReview }] = useCreateReviewMutation();
   const { userInfo } = useSelector((state) => state.auth);
 
   const submitHandler = async (e) => {
     e.preventDefault();
-
     try {
-      await createReview({
-        medId,
-        rating,
-        comment,
-      }).unwrap();
-      refetch();
-      toast.success("Review created successfully");
+      await createReview({ medId, rating, comment }).unwrap();
+      setRating(0);
+      setComment("");
+      toast.success("Thanks for your review!");
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(err?.data?.message || "Unable to submit review.");
     }
   };
 
   const addToCartHandler = () => {
     if (!userInfo) {
-      toast.error("You Need To Login First");
-    } else {
-      dispatch(addToCart({ ...med, qty }));
-      toast.success("Item added to cart");
+      toast.info("Please sign in to add items to your cart");
+      return;
     }
+    dispatch(addToCart({ ...med, qty }));
+    toast.success(`${med.name} added to cart`);
   };
 
+  if (isLoading) return <Loader text="Loading medicine…" />;
+
+  if (error) {
+    return (
+      <div className="eh-container eh-page">
+        <Message variant="danger">{error?.data?.message || "Medicine not found."}</Message>
+        <Link to="/Medicine" className="btn btn-light">
+          <FaArrowLeft className="me-2" /> Back to medicines
+        </Link>
+      </div>
+    );
+  }
+
+  const inStock = med.countInStock > 0;
+
   return (
-    <>
-      <Link className="btn btn-light mx-3 my-3" to="/Medicine">
-        Go Back
+    <div className="eh-container eh-page">
+      <Link to="/Medicine" className="btn btn-light btn-sm mb-4">
+        <FaArrowLeft className="me-2" /> Back to medicines
       </Link>
-      {isLoading ? (
-        <Loader />
-      ) : error ? (
-        <Message variant={"danger"}>
-          {error?.data?.message || error.error}
-        </Message>
-      ) : (
-        <>
-          <Container>
-            <Row>
-              <Col md={6}>
-                <Image src={med.image} alt={med.name} fluid />
-              </Col>
-              <Col md={3}>
-                <ListGroup variant="flush">
-                  <ListGroup.Item>
-                    <h3>{med.name}</h3>
-                  </ListGroup.Item>
-                  <ListGroup.Item>
-                    <Rating
-                      value={med.rating}
-                      text={`${med.numReviews} reviews`}
-                    />
-                  </ListGroup.Item>
-                  <ListGroupItem>
-                    <strong>৳{med.price}</strong>
-                  </ListGroupItem>
-                  <ListGroupItem>
-                    <p>{med.description}</p>
-                  </ListGroupItem>
-                </ListGroup>
-              </Col>
-              <Col md={3}>
-                <Card>
-                  <ListGroup variant="flush">
-                    <ListGroup.Item>
-                      <Row>
-                        <Col>Status:</Col>
-                        <Col>
-                          {med.countInStock > 0 ? "In Stock" : "Out Of Stock"}
-                        </Col>
-                      </Row>
-                    </ListGroup.Item>
-                    {med.countInStock > 0 && (
-                      <ListGroup.Item>
-                        <Row>
-                          <Col>Qty</Col>
-                          <Col>
-                            <Form.Control
-                              as="select"
-                              value={qty}
-                              onChange={(e) => setQty(Number(e.target.value))}
-                            >
-                              {[...Array(med.countInStock).keys()].map((x) => (
-                                <option key={x + 1} value={x + 1}>
-                                  {x + 1}
-                                </option>
-                              ))}
-                            </Form.Control>
-                          </Col>
-                        </Row>
-                      </ListGroup.Item>
-                    )}
-                    <ListGroup.Item>
-                      <Button
-                        className="btn-block"
-                        type="button"
-                        disabled={med.countInStock === 0}
-                        onClick={addToCartHandler}
-                      >
-                        Add To Cart
-                      </Button>
-                    </ListGroup.Item>
-                  </ListGroup>
-                </Card>
-              </Col>
-            </Row>
-            <Row className="review">
-              <Col md={6}>
-                <h2>Reviews</h2>
-                {med.reviews.length === 0 && <Message>No Reviews</Message>}
-                <ListGroup variant="flush">
-                  {med.reviews.map((review) => (
-                    <ListGroup.Item key={review._id}>
+
+      <div className="eh-card eh-card-pad mb-4 eh-animate-in">
+        <div className="row g-4 align-items-start">
+          <div className="col-lg-5">
+            <div className="eh-product-media rounded-4 overflow-hidden" style={{ aspectRatio: "4 / 3" }}>
+              <img src={med.image} alt={med.name} />
+            </div>
+          </div>
+
+          <div className="col-lg-7">
+            <span className="eh-badge eh-badge-primary mb-2">{med.category}</span>
+            <h1 style={{ fontSize: "clamp(1.5rem, 2.6vw, 2rem)", marginBottom: "0.35rem" }}>
+              {med.name}
+            </h1>
+            <p className="eh-muted mb-2">
+              by <strong style={{ color: "var(--eh-ink)" }}>{med.brand}</strong>
+            </p>
+            <Rating value={med.rating} text={`${med.numReviews} reviews`} />
+
+            <p className="mt-3 mb-4" style={{ color: "var(--eh-body)" }}>
+              {med.description}
+            </p>
+
+            <div className="d-flex flex-wrap align-items-center gap-3 mb-4">
+              <span className="eh-price" style={{ fontSize: "1.7rem" }}>
+                {formatTaka(med.price)}
+              </span>
+              <span className={`eh-badge ${inStock ? "eh-badge-success" : "eh-badge-danger"}`}>
+                {inStock ? <FaCheckCircle /> : <FaTimesCircle />}
+                {inStock ? `${med.countInStock} in stock` : "Out of stock"}
+              </span>
+            </div>
+
+            {inStock && (
+              <div className="d-flex flex-wrap align-items-center gap-3">
+                <div className="eh-qty" role="group" aria-label="Quantity">
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Decrease quantity"
+                  >
+                    <FaMinus size={11} />
+                  </button>
+                  <span>{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.min(med.countInStock, q + 1))}
+                    disabled={qty >= med.countInStock}
+                    aria-label="Increase quantity"
+                  >
+                    <FaPlus size={11} />
+                  </button>
+                </div>
+                <Button variant="primary" size="lg" onClick={addToCartHandler}>
+                  <FaCartPlus className="me-2" /> Add to cart
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-4">
+        <div className="col-lg-7">
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaStar style={{ color: "#f59e0b" }} /> Customer reviews
+            </h2>
+            {med.reviews.length === 0 ? (
+              <EmptyState
+                icon={<FaStar />}
+                title="No reviews yet"
+                message="Be the first to share your experience with this medicine."
+              />
+            ) : (
+              <div>
+                {med.reviews.map((review) => (
+                  <div key={review._id} className="eh-review-item">
+                    <div className="eh-review-head">
+                      <span className="eh-avatar">{review.name?.[0]?.toUpperCase()}</span>
                       <strong>{review.name}</strong>
                       <Rating value={review.rating} />
-                      <p>{review.createdAt.substring(0, 10)}</p>
-                      <p>{review.comment}</p>
-                    </ListGroup.Item>
-                  ))}
-                  <ListGroup.Item>
-                    <h2>Write a Customer Review</h2>
+                      <span className="eh-review-date">{formatDate(review.createdAt)}</span>
+                    </div>
+                    <p className="mb-0">{review.comment}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
-                    {loadingMedicineReview && <Loader />}
-
-                    {userInfo ? (
-                      <Form onSubmit={submitHandler}>
-                        <Form.Group className="my-2" controlId="rating">
-                          <Form.Label>Rating</Form.Label>
-                          <Form.Control
-                            as="select"
-                            required
-                            value={rating}
-                            onChange={(e) => setRating(e.target.value)}
-                          >
-                            <option value="">Select...</option>
-                            <option value="1">1 - Poor</option>
-                            <option value="2">2 - Fair</option>
-                            <option value="3">3 - Good</option>
-                            <option value="4">4 - Very Good</option>
-                            <option value="5">5 - Excellent</option>
-                          </Form.Control>
-                        </Form.Group>
-                        <Form.Group className="my-2" controlId="comment">
-                          <Form.Label>Comment</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            row="3"
-                            required
-                            value={comment}
-                            onChange={(e) => setComment(e.target.value)}
-                          ></Form.Control>
-                        </Form.Group>
-                        <Button
-                          disabled={loadingMedicineReview}
-                          type="submit"
-                          variant="primary"
-                        >
-                          Submit
-                        </Button>
-                      </Form>
-                    ) : (
-                      <Message>
-                        Please <Link to="/login">sign in</Link> to write a
-                        review
-                      </Message>
-                    )}
-                  </ListGroup.Item>
-                </ListGroup>
-              </Col>
-            </Row>
-          </Container>
-        </>
-      )}
-    </>
+        <div className="col-lg-5">
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">Write a review</h2>
+            {userInfo ? (
+              <Form onSubmit={submitHandler}>
+                <Form.Group className="mb-3" controlId="rating">
+                  <Form.Label>Your rating</Form.Label>
+                  <Form.Select
+                    required
+                    value={rating}
+                    onChange={(e) => setRating(Number(e.target.value))}
+                  >
+                    <option value={0}>Select a rating…</option>
+                    <option value="5">5 — Excellent</option>
+                    <option value="4">4 — Very good</option>
+                    <option value="3">3 — Good</option>
+                    <option value="2">2 — Fair</option>
+                    <option value="1">1 — Poor</option>
+                  </Form.Select>
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="comment">
+                  <Form.Label>Your comment</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={4}
+                    required
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Tell others what you think…"
+                  />
+                </Form.Group>
+                <Button type="submit" variant="primary" disabled={loadingReview}>
+                  {loadingReview ? "Submitting…" : "Submit review"}
+                </Button>
+              </Form>
+            ) : (
+              <Message variant="info">
+                Please <Link to={`/login?redirect=/med/${medId}`}>sign in</Link> to write a review.
+              </Message>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

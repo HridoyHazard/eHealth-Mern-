@@ -41,6 +41,9 @@ const doctorSchema = mongoose.Schema(
   }
 );
 
+doctorSchema.index({ specialist: 1 });
+doctorSchema.index({ name: 1 });
+
 const Doctor = mongoose.model("Doctor", doctorSchema);
 
 export default Doctor;

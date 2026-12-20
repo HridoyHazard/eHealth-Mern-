@@ -1,10 +1,10 @@
-import { Container, Row, Col } from 'react-bootstrap';
+import { Container, Row, Col } from "react-bootstrap";
 
-const FormContainer = ({ children }) => {
+const FormContainer = ({ children, size = 6 }) => {
   return (
     <Container>
-      <Row className='justify-content-md-center'>
-        <Col xs={12} md={6}>
+      <Row className="justify-content-center">
+        <Col xs={12} md={size}>
           {children}
         </Col>
       </Row>

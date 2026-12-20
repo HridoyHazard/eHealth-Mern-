@@ -41,6 +41,9 @@ const bloodSchema = mongoose.Schema(
   }
 );
 
+bloodSchema.index({ group: 1 });
+bloodSchema.index({ name: 1 });
+
 const Blood = mongoose.model("Blood", bloodSchema);
 
 export default Blood;

@@ -1,109 +1,125 @@
-# eHealth
+# eHealth – Complete Healthcare Platform
 
-The Idea Of “eHealth – A Complete Health Care” Website Using Mern Stack Development.
+A full-stack **MERN** (MongoDB, Express, React, Node.js) healthcare platform that brings online pharmacy, doctor appointments, blood donation and emergency blood requests together in one modern, responsive application.
 
-## Background and Motivation
+## Features
 
-In the event of a pandemic, everyone must rely on the internet. In Online People Don’t Always Get Their Desired Health Related Information Because There Are Very Few Health Related Website In Our Country. So We Decided To Work On Such An Idea Where We Can Utilize One Of The Important Sector In Bangladesh.
-So That People Can Easily Get Their Desired Information During An Emergency Situation Or Pandemic. eHealth Is Very Essential For Everyone. eHealth Is The
-Electronic Management Of Health Information To Deliver Safer, More Efficient ,And Better Quality Healthcare. eHealth Benefits Patient Care By Providing New
-Ways Of Managing Health Information And The Deliver Them Online. A Personal Digital Healthcare Environment Gives People More Insight Into Their Health.
+- **Accounts** – registration, email verification, secure sign-in (HTTP-only JWT cookie), password reset by email, profile management.
+- **Online pharmacy** – browse, search, filter and sort medicines; product details, stock status and customer reviews.
+- **Shopping cart & checkout** – quantity control, promo codes, shipping details, order summary and order history.
+- **Payments** – PayPal (global) and AamarPay (Bangladesh) with server-side price calculation and payment callbacks.
+- **Doctors & appointments** – doctor directory with specialty filters, chamber maps, multi-step booking flow, slot conflict prevention and admin approval.
+- **Blood donation** – donor directory with blood-group and keyword filters, donor details, emergency blood request form and admin approval with donor contact numbers.
+- **Admin dashboard** – overview stats plus full CRUD for medicines, doctors, blood donors and users; order fulfilment; appointment and blood-request approval.
+- **Support chat** – optional Chat Engine integration (enabled through environment variables).
+- **Modern UI** – custom design system, responsive layouts for desktop, tablet and mobile, skeleton loaders, empty states and accessible components.
 
-## Objective 
-We Want To Make An eHealth Platform With Better User Interface And More
-Beneficial.
-- Create A User Friendly System, So The Healthcare System Will Be Equitable.
-- Create A Valuable Information System Enhancing The Quality Of Life For
-Everyone.
-- Full Online Support For A Medical Environment System.
-- Following Emergency Protocol And Buying Medicine Online.
-- Easily Get Doctor List And Information From Anywhere.
-- Ambulance And Blood Managing Within A Few Minutes.
-- Enable Fast And Remote Healthcare Monitoring.
+## Tech stack
 
-## Project Features:
-- User Registration and Sign In Option including account verification and password reset from gmail.
-- Medicine Info & Add Medicine to Cart then buy.
-- Applying promo code to get discount.
-- Shopping Address and Payment Method.
-- Pay Using AamarPay(BD) And Paypal(Global)
-- Post Review About That Medicine. 
-- Doctor Info & Get Doctor Appointment.
-- Blood Info & Smart Search and Filter Option For Donors.
-- Request For Blood In Emergency Situation.
-- Chat with administrator regarding doctors and more.
-  
-**General Admin (Staff) Controls** 
-- Can See People Order.
-- Can Add Anything.
-- Can Update Anything.
-- Can Delete Anything.
-- Can See All History.
-- Can Approve, Deliver Orders, Appointments and Requests.
-- Category Pages Optimized for SEO.
-- Responsive Layout.
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, React Router 6, Redux Toolkit + RTK Query, React-Bootstrap, React Icons, SweetAlert2, React Toastify |
+| Backend | Node.js, Express 4, Mongoose 7, JWT, bcryptjs, Multer, Nodemailer, Axios |
+| Database | MongoDB / MongoDB Atlas |
 
-## User Interface :
-<p align="center">
-  <b>Title</b><br>
-    <img src="ss/title.JPG">
-   <b> Registration / User Login / Forget Password</b><br>
-    <img src="ss/login.jpg">
-    <img src="ss/reg.jpg">
-    <img src="ss/forget.jpg">
-    <br><b> Medicine Info Page</b><br>
-    <img src="ss/medicine_page.jpg">
-    <b> Medicine Page Details</b><br>
-    <img src="ss/medicine_details.jpg">
-    <br><b> Purchase Process</b><br>
-    <img src="ss/purchase 1.jpg">
-    <img src="ss/purchase 2.jpg">
-    <br><b> Select Payment</b><br>
-    <img src="ss/select_payment.jpg"><br>
-    <b> AamarPay</b><br>
-    <img src="ss/amarpay.jpg"><br>
-    <b> Paypal</b><br>
-    <img src="ss/paypal.jpg"><br>
-    <b> Doctor Info</b><br>
-    <img src="ss/doctorInfo.jpg">
-    <b> Doctor Details</b><br>
-    <img src="ss/doctordetails.jpg">
-    <b> Appointment Process</b><br>
-    <img src="ss/selectdate.jpg">
-    <img src="ss/patientinfo.jpg">
-    <br><b> Appointment Confirm</b><br>
-    <img src="ss/appointment.jpg">
-    <br><b> Blood Donors</b><br>
-    <img src="ss/blooddonors.jpg">
-    <br><b> Filter Donor</b><br>
-    <img src="ss/filterdonor.jpg">
-    <br><b> Request Blood</b><br>
-    <img src="ss/request_form.jpg">
-    <img src="ss/req_sumary.jpg"><br>
-    <b> Approving Request From Admin Panel</b><br>
-    <img src="ss/approving donor from admin.JPG">
-    <b> User Profile </b><br>
-    <img src="ss/userprofile.jpg">
-    <b> Admin Profile</b><br>
-    <img src="ss/adminprofile.jpg">
-    <b> Medicine Panel</b><br>
-    <img src="ss/medicinepanel.jpg">
-    <b> Create, Update and Delete Medicines</b><br>
-    <img src="ss/create update and del medicine.JPG">
-    <b> Doctor Panel</b><br>
-    <img src="ss/doctorpanel.jpg">
-    <b> Create, Update and Delete Doctors</b><br>
-    <img src="ss/create updaet and del doctor.JPG">
-    <b> Donor Panel</b><br>
-    <img src="ss/donorpanel.jpg">
-    <b> Create, Update and Delete Donors</b><br>
-    <img src="ss/create update and del donor.JPG">
-    <b> Users Panel</b><br>
-    <img src="ss/userpanel.jpg">
-    <b> Update and Delete Users</b><br>
-    <img src="ss/edit user and del.JPG">
-    <b> Appointments,Orders and Requests</b><br>
-    <img src="ss/appointment order and request.JPG">
+## Getting started
 
-</p>
+### 1. Prerequisites
 
+- Node.js 18+ and npm
+- A MongoDB database (local or MongoDB Atlas)
+
+### 2. Environment variables
+
+Copy `.env.example` to `.env` in the project root and fill in the values:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | yes | `development` or `production` |
+| `PORT` | no | API port (default `5000`) |
+| `MONGO_URI` | yes | MongoDB connection string |
+| `JWT_SECRET` | yes | Long random secret used to sign tokens |
+| `CLIENT_URL` | no | Public URL of the React app (emails, payment redirects) |
+| `SERVER_URL` | no | Public URL of the API (AamarPay callbacks) |
+| `PAYPAL_CLIENT_ID` | for PayPal | PayPal JS SDK client ID |
+| `AAMARPAY_STORE_ID`, `AAMARPAY_SIGNATURE_KEY`, `AAMARPAY_SANDBOX` | for AamarPay | AamarPay merchant credentials |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM` | for email | SMTP settings. If omitted, new accounts are auto-verified so local development works. |
+| `CHAT_ENGINE_PROJECT_ID`, `CHAT_ENGINE_PUBLIC_KEY`, `CHAT_ENGINE_PRIVATE_KEY` | for chat | Chat Engine project credentials. If omitted, the chat page shows a contact fallback. |
+
+> `.env` is git-ignored. Never commit real credentials.
+
+### 3. Install & run
+
+```bash
+# from the project root
+npm install
+npm install --prefix frontend
+
+# optional: seed the database with demo data
+# (demo accounts: admin@email.com / john@email.com / jane@email.com, password: 123456)
+npm run data:import
+
+# run API + React dev server together
+npm run dev
+```
+
+- Frontend (dev): http://localhost:3000
+- API: http://localhost:5000
+
+### 4. Production build
+
+```bash
+npm run build     # installs and builds the React app into frontend/build
+NODE_ENV=production npm start
+```
+
+In production the Express server serves the built React app and `/uploads`.
+
+## Project structure
+
+```
+backend/
+  config/         MongoDB connection
+  controller/     Route handlers (users, medicines, doctors, blood, orders, appointments, requests)
+  middleware/     Auth, error handling, rate limiting
+  models/         Mongoose schemas
+  routes/         Express routers
+  utils/          Token generation, email, regex escaping
+  seeder.js       Demo data seeder
+  server.js       Express app entry point
+frontend/
+  public/         Static assets
+  src/
+    components/   Shared UI (Header, Footer, cards, steppers, admin forms)
+    Screens/      Page components (store, cart, appointments, blood, admin…)
+    slices/       Redux Toolkit & RTK Query slices
+    assets/styles Design system (theme.css)
+    utils/        Formatting and cart helpers
+```
+
+## Security & reliability highlights
+
+- Prices and totals are always recomputed on the server; stock is validated and decremented atomically.
+- Order, appointment and blood-request details are only visible to their owner or an admin.
+- Passwords are hashed with bcrypt (and never re-hashed on unrelated updates); reset/activation tokens are signed, purpose-bound and time-limited.
+- Auth endpoints are rate-limited; login errors do not reveal whether an email exists.
+- Search inputs are escaped before building regular expressions.
+- Uploads are admin-only, restricted to images (JPG/PNG/WebP) and capped at 5 MB.
+- Consistent JSON error handling for validation, invalid IDs, duplicate keys and expired tokens.
+- Payment gateway credentials and SMTP/chat secrets come from environment variables only.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Run API (nodemon) and React dev server concurrently |
+| `npm run server` | Run API only |
+| `npm run client` | Run React dev server only |
+| `npm run build` | Build the frontend for production |
+| `npm start` | Start the API server |
+| `npm run data:import` | Seed demo data |
+| `npm run data:destroy` | Remove seeded data |

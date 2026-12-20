@@ -7,32 +7,40 @@ export const appointmentsApiSlice = apiSlice.injectEndpoints({
       query: (appointment) => ({
         url: APPOINTMENTS_URL,
         method: "POST",
-        body: { ...appointment },
+        body: appointment,
       }),
+      invalidatesTags: ["Appointments"],
     }),
     getAppointmentDetails: builder.query({
       query: (id) => ({
         url: `${APPOINTMENTS_URL}/${id}`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: (result, error, id) => [{ type: "Appointments", id }],
+      keepUnusedDataFor: 30,
     }),
     getMyAppointments: builder.query({
       query: () => ({
         url: `${APPOINTMENTS_URL}/mine`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Appointments"],
+      keepUnusedDataFor: 30,
     }),
     getAppointments: builder.query({
       query: () => ({
         url: APPOINTMENTS_URL,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Appointments"],
+      keepUnusedDataFor: 30,
     }),
     approveAppointment: builder.mutation({
       query: (appointmentId) => ({
         url: `${APPOINTMENTS_URL}/${appointmentId}/approve`,
         method: "PUT",
       }),
+      invalidatesTags: (result, error, appointmentId) => [
+        "Appointments",
+        { type: "Appointments", id: appointmentId },
+      ],
     }),
   }),
 });

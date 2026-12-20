@@ -37,6 +37,9 @@ const requestSchema = mongoose.Schema(
   }
 );
 
+requestSchema.index({ user: 1, createdAt: -1 });
+requestSchema.index({ createdAt: -1 });
+
 const RequestBlood = mongoose.model("RequestBlood", requestSchema);
 
 export default RequestBlood;

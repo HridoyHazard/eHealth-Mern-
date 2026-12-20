@@ -1,26 +1,29 @@
-import { DOCTOR_URL, UPLOAD_URL } from "../constants";
+import { DOCTOR_URL } from "../constants";
 import { apiSlice } from "./apiSlice";
 
-export const medsApiSlice = apiSlice.injectEndpoints({
+export const doctorsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getDoctors: builder.query({
-      query: () => ({
+      query: (params = {}) => ({
         url: DOCTOR_URL,
+        params,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Doctors"],
+      keepUnusedDataFor: 60,
     }),
     getDoctorDetails: builder.query({
       query: (doctorId) => ({
         url: `${DOCTOR_URL}/${doctorId}`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: (result, error, id) => [{ type: "Doctors", id }],
+      keepUnusedDataFor: 60,
     }),
     createDoctor: builder.mutation({
       query: () => ({
-        url: `${DOCTOR_URL}`,
+        url: DOCTOR_URL,
         method: "POST",
       }),
-      invalidatesTags: ["Doctor"],
+      invalidatesTags: ["Doctors"],
     }),
     updateDoctor: builder.mutation({
       query: (data) => ({
@@ -35,7 +38,7 @@ export const medsApiSlice = apiSlice.injectEndpoints({
         url: `${DOCTOR_URL}/${doctorId}`,
         method: "DELETE",
       }),
-      providesTags: ["Doctor"],
+      invalidatesTags: ["Doctors"],
     }),
   }),
 });
@@ -46,5 +49,4 @@ export const {
   useCreateDoctorMutation,
   useDeleteDoctorMutation,
   useUpdateDoctorMutation,
-  useUploadDoctorImageMutation,
-} = medsApiSlice;
+} = doctorsApiSlice;

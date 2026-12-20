@@ -1,211 +1,277 @@
+import crypto from "crypto";
 import asyncHandler from "../middleware/asyncHandler.js";
 import User from "../models/userModel.js";
 import generateToken from "../utils/generateToken.js";
 import SendEmailUtility from "../utils/sendEmailUtility.js";
 import axios from "axios";
 import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
+
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const CLIENT_URL = () =>
+  (process.env.CLIENT_URL || "http://localhost:3000").replace(/\/$/, "");
+
+const isEmailConfigured = () =>
+  Boolean(process.env.EMAIL_HOST && process.env.EMAIL_USER && process.env.EMAIL_PASS);
+
+const isChatConfigured = () =>
+  Boolean(
+    process.env.CHAT_ENGINE_PROJECT_ID &&
+      process.env.CHAT_ENGINE_PRIVATE_KEY &&
+      process.env.CHAT_ENGINE_PUBLIC_KEY
+  );
+
+// Create (or fetch) the matching Chat Engine user when chat is configured.
+const ensureChatUser = async (user, secret) => {
+  if (!isChatConfigured() || !secret) return null;
+  try {
+    const { data } = await axios.put(
+      "https://api.chatengine.io/users/",
+      {
+        username: user.email,
+        secret,
+        email: user.email,
+        first_name: user.name,
+        last_name: "",
+      },
+      {
+        headers: {
+          "PRIVATE-KEY": process.env.CHAT_ENGINE_PRIVATE_KEY,
+        },
+      }
+    );
+    return data;
+  } catch (error) {
+    console.error(
+      "[chat] Unable to sync user:",
+      error?.response?.data || error.message
+    );
+    return null;
+  }
+};
+
+const signPurposeToken = (userId, purpose, expiresIn) =>
+  jwt.sign({ userId: String(userId), purpose }, process.env.JWT_SECRET, {
+    expiresIn,
+  });
 
 // @desc    Auth user & get token
-// @route   POST /api/users/login
+// @route   POST /api/users/auth
 // @access  Public
 const authUser = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
-  let data = {};
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
 
-  const user = await User.findOne({ email });
-  if (user.isVerified === true) {
-    if (user && (await user.matchPassword(password))) {
-      try {
-        const r = await axios.get("https://api.chatengine.io/users/me/", {
-          headers: {
-            "Project-ID": "62473f79-e6d1-4edc-b491-cce29f68da41",
-            "User-Name": user.name,
-            "User-Secret": password,
-          },
-        }) .then((r) => {
-          let data = { ...r.data };
-          if (data.hasOwnProperty("secret")) {
-            data.secret = password;
-          }
-          return data;
-        });
-        data =  r;
-      } catch (e) {
-        console.log(e);
-      }
-      generateToken(res, user._id);
-      res.json({  
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        isAdmin: user.isAdmin,
-        ...data,
-      });
-    } else {
-      res.status(401);
-      throw new Error("Invalid email or password");
-    }
-  } else {
-    res.status(401);
-    throw new Error("Please active your account");
+  if (!email || !password) {
+    res.status(400);
+    throw new Error("Email and password are required");
   }
+
+  const user = await User.findOne({ email }).select("+password +chatSecret");
+
+  if (!user || !(await user.matchPassword(password))) {
+    res.status(401);
+    throw new Error("Invalid email or password");
+  }
+
+  if (!user.isVerified) {
+    res.status(401);
+    throw new Error("Please verify your email before signing in");
+  }
+
+  let chat = null;
+  if (isChatConfigured()) {
+    if (!user.chatSecret) {
+      user.chatSecret = crypto.randomBytes(24).toString("hex");
+      await User.updateOne({ _id: user._id }, { chatSecret: user.chatSecret });
+    }
+    await ensureChatUser(user, user.chatSecret);
+    chat = {
+      projectId: process.env.CHAT_ENGINE_PROJECT_ID,
+      username: user.email,
+      secret: user.chatSecret,
+    };
+  }
+
+  generateToken(res, user._id);
+  res.json({
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    isAdmin: user.isAdmin,
+    ...(chat ? { chat } : {}),
+  });
 });
 
-// @desc    forget user password & get token
+// @desc    Request a password reset email
 // @route   POST /api/users/forgetpassword
 // @access  Public
 const forgetPassword = asyncHandler(async (req, res) => {
-  const { email } = req.body;
-  console.log(email);
-  const user = await User.findOne({ email: email });
+  const email = String(req.body.email || "").trim().toLowerCase();
 
-  console.log(user);
-
-  if (!user) {
-    res.status(401);
-    throw new Error("User Not Found!");
+  if (!EMAIL_RE.test(email)) {
+    res.status(400);
+    throw new Error("Please provide a valid email address");
   }
-  const token = jwt.sign({ id: user._id }, "jwt_secret_key", {
-    expiresIn: "1d",
+
+  const user = await User.findOne({ email });
+
+  // Always respond with success to avoid leaking which emails are registered.
+  if (user) {
+    const token = signPurposeToken(user._id, "reset", "1h");
+    const resetUrl = `${CLIENT_URL()}/resetpassword/${user._id}/${token}`;
+    await SendEmailUtility(
+      email,
+      `<p>Hi ${user.name},</p>
+       <p>We received a request to reset your eHealth password.</p>
+       <p><a href="${resetUrl}">Reset your password</a> (valid for 1 hour).</p>
+       <p>If you did not request this, you can safely ignore this email.</p>`,
+      "Reset your eHealth password"
+    );
+  }
+
+  res.status(200).json({
+    message: "If that email is registered, a password reset link has been sent.",
   });
-
-  // console.log(user);
-  // console.log(token);
-  // console.log(req.body);
-
-  let EmailSubject = "Reset Password Link";
-  let EmailText = `<p> Hi ${user.name} </p>
-  <br> Please <a href="http://localhost:3000/resetpassword/${user._id}/${token}">Click Here</a> To  Reset Your Password </br>`;
-  let EmailTo = email;
-
-  await SendEmailUtility(EmailTo, EmailText, EmailSubject);
 });
 
-// @desc    forget user password & get token
+// @desc    Reset password
 // @route   POST /api/users/resetpassword/:id/:token
 // @access  Public
 const resetPassword = asyncHandler(async (req, res) => {
   const { id, token } = req.params;
-  const { password } = req.body;
+  const password = String(req.body.password || "");
 
-  console.log(token);
+  if (password.length < 6) {
+    res.status(400);
+    throw new Error("Password must be at least 6 characters");
+  }
 
-  console.log(password);
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    res.status(400);
+    throw new Error("This reset link is invalid or has expired");
+  }
 
-  jwt.verify(token, "jwt_secret_key", (err, decoded) => {
-    if (err) {
-      console.log(err);
-      return res.json({ Status: "Error with token" });
-    } else {
-      bcrypt
-        .hash(password, 10)
-        .then((hash) => {
-          User.findByIdAndUpdate({ _id: id }, { password: hash })
-            .then((u) => res.send({ Status: "Success" }))
-            .catch((err) => res.send({ Status: err }));
-        })
-        .catch((err) => res.send({ Status: err }));
-    }
-  });
+  if (decoded.purpose !== "reset" || String(decoded.userId) !== String(id)) {
+    res.status(400);
+    throw new Error("This reset link is invalid or has expired");
+  }
+
+  const user = await User.findById(id);
+  if (!user) {
+    res.status(404);
+    throw new Error("User not found");
+  }
+
+  user.password = password;
+  await user.save();
+
+  res.status(200).json({ message: "Password updated successfully" });
 });
 
 // @desc    Register a new user
 // @route   POST /api/users
 // @access  Public
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const name = String(req.body.name || "").trim();
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
 
-  const username = name;
-  const secret = password;
-  const first_name = name;
-  const last_name = "";
+  if (!name || !email || !password) {
+    res.status(400);
+    throw new Error("Name, email and password are required");
+  }
+  if (!EMAIL_RE.test(email)) {
+    res.status(400);
+    throw new Error("Please provide a valid email address");
+  }
+  if (password.length < 6) {
+    res.status(400);
+    throw new Error("Password must be at least 6 characters");
+  }
 
   const userExists = await User.findOne({ email });
-
   if (userExists) {
     res.status(400);
-    throw new Error("User already exists");
+    throw new Error("An account with this email already exists");
   }
+
+  const emailEnabled = isEmailConfigured();
 
   const user = await User.create({
     name,
     email,
     password,
+    // Without SMTP configured (local development) the account is usable immediately.
+    isVerified: !emailEnabled,
   });
 
-  if (user) {
-    generateToken(res, user._id);
-    try {
-      const r = await axios
-        .post(
-          "https://api.chatengine.io/users/",
-          { username, secret, email, first_name, last_name },
-          { headers: { "PRIVATE-KEY": "8f2bfa20-9e3c-47ad-ab24-267d6c868d56" } }
-        )
-        .then((r) => {
-          let data = { ...r.data };
-          if (data.hasOwnProperty("secret")) {
-            data.secret = password;
-          }
-          console.log(data);
-          return data;
-        });
-      console.log("register data:", r);
-    } catch (e) {
-      console.log(e);
-    }
-    res.status(201).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      isAdmin: user.isAdmin,
-    });
-  } else {
-    res.status(400);
-    throw new Error("Invalid user data");
+  if (emailEnabled) {
+    const token = signPurposeToken(user._id, "activate", "1d");
+    user.isToken = token;
+    await user.save();
+
+    const activateUrl = `${CLIENT_URL()}/active/${token}`;
+    await SendEmailUtility(
+      email,
+      `<p>Hi ${user.name},</p>
+       <p>Thanks for joining eHealth. Please confirm your email address to activate your account.</p>
+       <p><a href="${activateUrl}">Activate my account</a> (valid for 24 hours).</p>`,
+      "Activate your eHealth account"
+    );
   }
-  const token = jwt.sign({ id: user._id }, "jwt_secret_key", {
-    expiresIn: "1d",
+
+  if (isChatConfigured()) {
+    const secret = crypto.randomBytes(24).toString("hex");
+    user.chatSecret = secret;
+    await User.updateOne({ _id: user._id }, { chatSecret: secret });
+    await ensureChatUser(user, secret);
+  }
+
+  res.status(201).json({
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    isAdmin: user.isAdmin,
+    needsVerification: emailEnabled,
+    message: emailEnabled
+      ? "Account created. Please check your email to activate your account."
+      : "Account created successfully. You can sign in now.",
   });
-
-  user.isToken = token;
-  await user.save();
-
-  let EmailSubject = "Active Account Link";
-  let EmailText = `<p> Hi ${user.name} </p>
-  <br> Please <a href="http://localhost:3000/active/${token}">Click Here</a> To  Active Your Account </br>`;
-  let EmailTo = email;
-
-  await SendEmailUtility(EmailTo, EmailText, EmailSubject);
 });
 
-// @desc    Active user account
-// @route   Get /api/users/active/:token
+// @desc    Activate user account
+// @route   GET /api/users/active/:token
 // @access  Public
-
 const activeUser = asyncHandler(async (req, res) => {
   const { token } = req.params;
-  console.log(token);
+
+  let decoded;
   try {
-    const user = await User.findOne({ isToken: token });
-    if (user) {
-      user.isVerified = true;
-      user.isToken = "";
-      await user.save();
-      console.log("verified");
-    }
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
-    console.log(error);
+    res.status(400);
+    throw new Error("This activation link is invalid or has expired");
   }
 
-  // if (token) {
-  //   console.log("token paise");
-  //   const user = await User.findByIdAndUpdate(
-  //     { _id: token.id },
-  //     { isVerified: true }
-  //   );
-  // }
+  if (decoded.purpose !== "activate") {
+    res.status(400);
+    throw new Error("This activation link is invalid or has expired");
+  }
+
+  const user = await User.findById(decoded.userId).select("+isToken");
+  if (!user || user.isToken !== token) {
+    res.status(400);
+    throw new Error("This activation link has already been used or is invalid");
+  }
+
+  user.isVerified = true;
+  user.isToken = undefined;
+  await user.save();
+
+  res.status(200).json({ message: "Your account has been verified. You can sign in now." });
 });
 
 // @desc    Logout user / clear cookie
@@ -214,6 +280,8 @@ const activeUser = asyncHandler(async (req, res) => {
 const logoutUser = (req, res) => {
   res.cookie("jwt", "", {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
     expires: new Date(0),
   });
   res.status(200).json({ message: "Logged out successfully" });
@@ -225,17 +293,18 @@ const logoutUser = (req, res) => {
 const getUserProfile = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
 
-  if (user) {
-    res.json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      isAdmin: user.isAdmin,
-    });
-  } else {
+  if (!user) {
     res.status(404);
     throw new Error("User not found");
   }
+
+  res.json({
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    isAdmin: user.isAdmin,
+    createdAt: user.createdAt,
+  });
 });
 
 // @desc    Update user profile
@@ -244,33 +313,52 @@ const getUserProfile = asyncHandler(async (req, res) => {
 const updateUserProfile = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
 
-  if (user) {
-    user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
-
-    if (req.body.password) {
-      user.password = req.body.password;
-    }
-
-    const updatedUser = await user.save();
-
-    res.json({
-      _id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      isAdmin: updatedUser.isAdmin,
-    });
-  } else {
+  if (!user) {
     res.status(404);
     throw new Error("User not found");
   }
+
+  if (req.body.name) user.name = String(req.body.name).trim();
+
+  if (req.body.email) {
+    const email = String(req.body.email).trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) {
+      res.status(400);
+      throw new Error("Please provide a valid email address");
+    }
+    if (email !== user.email) {
+      const exists = await User.findOne({ email, _id: { $ne: user._id } });
+      if (exists) {
+        res.status(400);
+        throw new Error("That email is already in use");
+      }
+      user.email = email;
+    }
+  }
+
+  if (req.body.password) {
+    if (String(req.body.password).length < 6) {
+      res.status(400);
+      throw new Error("Password must be at least 6 characters");
+    }
+    user.password = req.body.password;
+  }
+
+  const updatedUser = await user.save();
+
+  res.json({
+    _id: updatedUser._id,
+    name: updatedUser.name,
+    email: updatedUser.email,
+    isAdmin: updatedUser.isAdmin,
+  });
 });
 
 // @desc    Get all users
 // @route   GET /api/users
 // @access  Private/Admin
 const getUsers = asyncHandler(async (req, res) => {
-  const users = await User.find({});
+  const users = await User.find({}).sort({ createdAt: -1 });
   res.json(users);
 });
 
@@ -280,55 +368,68 @@ const getUsers = asyncHandler(async (req, res) => {
 const deleteUser = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
 
-  if (user) {
-    if (user.isAdmin) {
-      res.status(400);
-      throw new Error("Can not delete admin user");
-    }
-    await User.deleteOne({ _id: user._id });
-    res.json({ message: "User removed" });
-  } else {
+  if (!user) {
     res.status(404);
     throw new Error("User not found");
   }
+  if (user.isAdmin) {
+    res.status(400);
+    throw new Error("Cannot delete an admin user");
+  }
+  if (String(user._id) === String(req.user._id)) {
+    res.status(400);
+    throw new Error("You cannot delete your own account");
+  }
+
+  await User.deleteOne({ _id: user._id });
+  res.json({ message: "User removed" });
 });
 
 // @desc    Get user by ID
 // @route   GET /api/users/:id
 // @access  Private/Admin
 const getUserById = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id).select("-password");
+  const user = await User.findById(req.params.id);
 
-  if (user) {
-    res.json(user);
-  } else {
+  if (!user) {
     res.status(404);
     throw new Error("User not found");
   }
+  res.json(user);
 });
+
 // @desc    Update user
 // @route   PUT /api/users/:id
 // @access  Private/Admin
 const updateUser = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
 
-  if (user) {
-    user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
-    user.isAdmin = Boolean(req.body.isAdmin);
-
-    const updatedUser = await user.save();
-
-    res.json({
-      _id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      isAdmin: updatedUser.isAdmin,
-    });
-  } else {
+  if (!user) {
     res.status(404);
     throw new Error("User not found");
   }
+
+  if (req.body.name) user.name = String(req.body.name).trim();
+  if (req.body.email) {
+    const email = String(req.body.email).trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) {
+      res.status(400);
+      throw new Error("Please provide a valid email address");
+    }
+    user.email = email;
+  }
+  if (typeof req.body.isAdmin === "boolean") {
+    user.isAdmin = req.body.isAdmin;
+  }
+
+  const updatedUser = await user.save();
+
+  res.json({
+    _id: updatedUser._id,
+    name: updatedUser.name,
+    email: updatedUser.email,
+    isAdmin: updatedUser.isAdmin,
+  });
 });
 
 export {

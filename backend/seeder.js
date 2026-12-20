@@ -27,7 +27,8 @@ const importData = async () => {
     await Doctor.deleteMany();
     await Blood.deleteMany();
     await User.deleteMany();
-    
+    await Appointment.deleteMany();
+    await RequestBlood.deleteMany();
 
     const createdUsers = await User.insertMany(users);
 

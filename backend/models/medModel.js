@@ -70,6 +70,9 @@ const medSchema = mongoose.Schema(
   }
 );
 
+medSchema.index({ name: 'text', brand: 'text', category: 'text' });
+medSchema.index({ category: 1 });
+
 const Medicine = mongoose.model('Medicine', medSchema);
 
 export default Medicine;

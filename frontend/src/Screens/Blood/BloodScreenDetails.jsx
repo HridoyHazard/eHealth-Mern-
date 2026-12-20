@@ -1,137 +1,111 @@
 import { Link, useParams } from "react-router-dom";
 import {
-  MDBCol,
-  MDBContainer,
-  MDBRow,
-  MDBCard,
-  MDBCardText,
-  MDBCardBody,
-  MDBCardImage,
-  MDBTypography,
-  MDBIcon,
-} from "mdb-react-ui-kit";
+  FaArrowLeft,
+  FaCalendarAlt,
+  FaMapMarkerAlt,
+  FaPhoneAlt,
+  FaTint,
+  FaUser,
+} from "react-icons/fa";
 import { useGetBloodDetailsQuery } from "../../slices/bloodsApiSlice";
 import Message from "../../components/Message";
 import Loader from "../../components/Loader";
 
 const BloodScreenDetails = () => {
   const { id: bloodId } = useParams();
-
   const { data: blood, isLoading, error } = useGetBloodDetailsQuery(bloodId);
 
-  return (
-    <>
-      {isLoading ? (
-        <Loader />
-      ) : error ? (
-        <Message variant={"danger"}>
-          {error?.data?.message || error.error}
-        </Message>
-      ) : (
-        // vh-100
-        <section style={{ backgroundColor: "#f4f5f7", height: "50rem" }}>
-          <Link className="btn btn-dark mx-3 my-3" to="/Blood">
-            Go Back
-          </Link>
-          <MDBContainer className="py-5 h-100">
-            <MDBRow className="justify-content-center align-items-center h-80">
-              <MDBCol lg="10" className="mb-4 mb-lg-0">
-                <MDBCard className="mb-3" style={{ borderRadius: ".5rem" }}>
-                  <MDBRow className="g-0">
-                    <MDBCol
-                      md="4"
-                      className="gradient-custom text-center text-white"
-                      style={{
-                        borderTopLeftRadius: ".5rem",
-                        borderBottomLeftRadius: ".5rem",
-                      }}
-                    >
-                      <MDBCardImage
-                        src={blood.image}
-                        alt="Avatar"
-                        className="my-0"
-                        style={{ width: "100%", height: "100%" }}
-                        fluid
-                      />
-                    </MDBCol>
-                    <MDBCol md="8">
-                      <MDBCardBody className="p-4">
-                        <MDBTypography tag="h6">
-                          Donor Information
-                        </MDBTypography>
-                        <hr className="mt-0 mb-1" />
-                        <MDBRow className="pt-0">
-                          <MDBCol size="6" className="mb-3">
-                            <MDBTypography tag="h6" className="mb-2">
-                              Name
-                            </MDBTypography>
-                            <MDBCardText className="text-muted">
-                              {blood.name}
-                            </MDBCardText>
-                          </MDBCol>
-                          <MDBCol size="6" className="mb-3">
-                            <MDBTypography tag="h6" className="mb-2">
-                              Phone
-                            </MDBTypography>
-                            <MDBCardText className="text-muted">
-                              {blood.contact}
-                            </MDBCardText>
-                          </MDBCol>
-                          <MDBCol size="6" className="mb-3">
-                            <MDBTypography tag="h6" className="mb-2">
-                              Blood Group
-                            </MDBTypography>
-                            <MDBCardText className="text-muted">
-                              {blood.group}
-                            </MDBCardText>
-                          </MDBCol>
-                          <MDBCol size="6" className="mb-3">
-                            <MDBTypography tag="h6" className="mb-2">
-                              Age
-                            </MDBTypography>
-                            <MDBCardText className="text-muted">
-                              {blood.age}
-                            </MDBCardText>
-                          </MDBCol>
-                          <MDBCol size="6" className="mb-3">
-                            <MDBTypography tag="h6" className="mb-2">
-                              Last Donation
-                            </MDBTypography>
-                            <MDBCardText className="text-muted">
-                              {blood.lastdonate}
-                            </MDBCardText>
-                          </MDBCol>
-                          <MDBCol size="6" className="mb-3">
-                            <MDBTypography tag="h6" className="mb-2">
-                              Address
-                            </MDBTypography>
-                            <MDBCardText className="text-muted">
-                              {blood.address}
-                            </MDBCardText>
-                          </MDBCol>
-                        </MDBRow>
+  if (isLoading) return <Loader text="Loading donor…" />;
 
-                        <div className="d-flex justify-content-end">
-                          <a href="#!">
-                            <MDBIcon fab icon="facebook me-3" size="lg" />
-                          </a>
-                          <a href="#!">
-                            <MDBIcon fab icon="twitter me-3" size="lg" />
-                          </a>
-                          <a href="#!">
-                            <MDBIcon fab icon="instagram me-3" size="lg" />
-                          </a>
-                        </div>
-                      </MDBCardBody>
-                    </MDBCol>
-                  </MDBRow>
-                </MDBCard>
-              </MDBCol>
-            </MDBRow>
-          </MDBContainer>
-        </section>
-      )}
-    </>
+  if (error) {
+    return (
+      <div className="eh-container eh-page">
+        <Message variant="danger">{error?.data?.message || "Donor not found."}</Message>
+        <Link to="/Blood" className="btn btn-light">
+          <FaArrowLeft className="me-2" /> Back to donors
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="eh-container eh-page">
+      <Link to="/Blood" className="btn btn-light btn-sm mb-4">
+        <FaArrowLeft className="me-2" /> Back to donors
+      </Link>
+
+      <div className="eh-card eh-card-pad eh-animate-in" style={{ maxWidth: 860, margin: "0 auto" }}>
+        <div className="row g-4 align-items-center">
+          <div className="col-md-4 text-center">
+            <img
+              src={blood.image}
+              alt={blood.name}
+              className="rounded-4"
+              style={{ width: "100%", maxWidth: 240, aspectRatio: "1 / 1", objectFit: "cover" }}
+            />
+          </div>
+          <div className="col-md-8">
+            <div className="d-flex align-items-center gap-3 mb-2">
+              <span className="eh-blood-chip" style={{ minWidth: 58, height: 58, fontSize: "1.15rem" }}>
+                {blood.group}
+              </span>
+              <div>
+                <h1 style={{ fontSize: "clamp(1.4rem, 2.4vw, 1.9rem)", margin: 0 }}>{blood.name}</h1>
+                <span className="eh-badge eh-badge-success mt-1">
+                  <FaTint /> Available to donate
+                </span>
+              </div>
+            </div>
+
+            <div className="eh-divider" />
+
+            <div className="row g-3">
+              <div className="col-sm-6">
+                <div className="eh-detail-row">
+                  <span className="label">
+                    <FaUser className="me-1" /> Age
+                  </span>
+                  <span className="value">{blood.age} years</span>
+                </div>
+              </div>
+              <div className="col-sm-6">
+                <div className="eh-detail-row">
+                  <span className="label">
+                    <FaCalendarAlt className="me-1" /> Last donation
+                  </span>
+                  <span className="value">{blood.lastdonate}</span>
+                </div>
+              </div>
+              <div className="col-sm-6">
+                <div className="eh-detail-row">
+                  <span className="label">
+                    <FaMapMarkerAlt className="me-1" /> Area
+                  </span>
+                  <span className="value">{blood.address}</span>
+                </div>
+              </div>
+              <div className="col-sm-6">
+                <div className="eh-detail-row">
+                  <span className="label">
+                    <FaPhoneAlt className="me-1" /> Contact
+                  </span>
+                  <span className="value">{blood.contact}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="d-flex flex-wrap gap-2 mt-4">
+              <a href={`tel:${blood.contact}`} className="btn btn-primary me-2">
+                <FaPhoneAlt className="me-2" /> Call donor
+              </a>
+              <Link to="/requestblood" className="btn btn-light">
+                <FaTint className="me-2" /> Request blood
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

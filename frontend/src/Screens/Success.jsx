@@ -1,95 +1,111 @@
-import React, { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { FaCheckCircle, FaTimesCircle, FaReceipt } from "react-icons/fa";
+import { formatDate } from "../utils/format";
 
 const Success = () => {
-  function getParameterByName(name, url = window.location.href) {
-    name = name.replace(/[[\]]/g, "\\$&");
-    var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"),
-      results = regex.exec(url);
-    if (!results) return null;
-    if (!results[2]) return "";
-    return decodeURIComponent(results[2].replace(/\+/g, " "));
-  }
-  const cus_name = getParameterByName("cus_name");
-  const pay_status = getParameterByName("pay_status");
-  const amount = getParameterByName("amount");
-  const pay_time = getParameterByName("pay_time");
-  const cus_phone = getParameterByName("cus_phone");
-  const currency = getParameterByName("currency");
-  const opt_a = getParameterByName("opt_a");
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [countdown, setCountdown] = useState(6);
 
-  //   console.log(cus_name, pay_status, amount, pay_time, cus_phone, currency);
+  const payment = useMemo(
+    () => ({
+      cus_name: params.get("cus_name") || "—",
+      pay_status: params.get("pay_status") || "Unknown",
+      amount: params.get("amount") || "—",
+      pay_time: params.get("pay_time") || "",
+      cus_phone: params.get("cus_phone") || "—",
+      currency: params.get("currency") || "BDT",
+      orderId: params.get("opt_a") || "",
+    }),
+    [params]
+  );
+
+  const paid = payment.pay_status === "Successful";
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      window.location.replace(`/order/${opt_a}`);
-    }, 5000); // 5000 milliseconds = 5 seconds
-
-    return () => clearTimeout(timeout);
-  }, []);
-  
+    if (!payment.orderId) return;
+    const timer = setInterval(() => {
+      setCountdown((c) => {
+        if (c <= 1) {
+          clearInterval(timer);
+          navigate(`/order/${payment.orderId}`, { replace: true });
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [payment.orderId, navigate]);
 
   return (
-    <>
-      <body class="container" style={{width: "40%"}}>
-        <div class="mt-5" style={{border: "2px solid"}}>
-          <h2 class="text-center mt-3">Payment Status</h2>
-          <div class="row p-5">
-            <div class="col-md-7">
-              <div class="row">
-                <div class="col-4">
-                  <label class="float-end">Name:</label>
-                </div>
-                <div class="col-6">
-                  <label class="float-start">{cus_name}</label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-4">
-                  <label class="float-end">Phone:</label>
-                </div>
-                <div class="col-6">
-                  <label class="float-start">{cus_phone}</label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-4">
-                  <label class="float-end">Pay Time:</label>
-                </div>
-                <div class="col-6">
-                  <label class="float-start">{pay_time.substring(0, 10)}</label>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="row">
-                <div class="col-4">
-                  <label class="float-end">Status:</label>
-                </div>
-                <div class="col-6">
-                  <label class="float-start">{pay_status}</label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-4">
-                  <label class="float-end">Amount:</label>
-                </div>
-                <div class="col-6">
-                  <label class="float-start">{amount}</label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-4">
-                  <label class="float-end">Currency:</label>
-                </div>
-                <div class="col-6">
-                  <label class="float-start">{currency}</label>
-                </div>
-              </div>
-            </div>
+    <div className="eh-container eh-page">
+      <div className="eh-card eh-card-pad mx-auto text-center" style={{ maxWidth: 560, marginTop: "2rem" }}>
+        <div
+          className="eh-empty-icon"
+          style={
+            paid
+              ? { background: "var(--eh-success-soft)", color: "var(--eh-success)" }
+              : { background: "var(--eh-danger-soft)", color: "var(--eh-danger)" }
+          }
+        >
+          {paid ? <FaCheckCircle /> : <FaTimesCircle />}
+        </div>
+        <h1 className="mb-1" style={{ fontSize: "1.6rem" }}>
+          {paid ? "Payment successful" : "Payment not completed"}
+        </h1>
+        <p className="eh-muted">
+          {paid
+            ? "Thank you for your order. A confirmation is shown below."
+            : "Your payment was not completed. You can retry from the order page."}
+        </p>
+
+        <div className="eh-card eh-card-pad text-start mt-4" style={{ background: "#f8fafc" }}>
+          <div className="eh-detail-row">
+            <span className="label">Name</span>
+            <span className="value">{payment.cus_name}</span>
+          </div>
+          <div className="eh-detail-row">
+            <span className="label">Phone</span>
+            <span className="value">{payment.cus_phone}</span>
+          </div>
+          <div className="eh-detail-row">
+            <span className="label">Status</span>
+            <span className={`eh-badge ${paid ? "eh-badge-success" : "eh-badge-danger"}`}>
+              {payment.pay_status}
+            </span>
+          </div>
+          <div className="eh-detail-row">
+            <span className="label">Amount</span>
+            <span className="value">
+              {payment.amount} {payment.currency}
+            </span>
+          </div>
+          <div className="eh-detail-row">
+            <span className="label">Pay time</span>
+            <span className="value">
+              {payment.pay_time ? formatDate(payment.pay_time) : "—"}
+            </span>
           </div>
         </div>
-      </body>
-    </>
+
+        <div className="d-flex flex-wrap gap-2 justify-content-center mt-4">
+          {payment.orderId && (
+            <Link to={`/order/${payment.orderId}`} className="btn btn-primary">
+              <FaReceipt className="me-2" /> View order
+            </Link>
+          )}
+          <Link to="/Medicine" className="btn btn-light">
+            Continue shopping
+          </Link>
+        </div>
+        {payment.orderId && (
+          <p className="eh-muted eh-text-xs mt-3 mb-0">
+            Redirecting to your order in {countdown}s…
+          </p>
+        )}
+      </div>
+    </div>
   );
 };
 

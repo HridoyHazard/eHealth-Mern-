@@ -1,31 +1,26 @@
 import { Link } from "react-router-dom";
-import "../../src/assets/styles/medicine.css";
 import Rating from "./Rating";
+import { formatTaka } from "../utils/format";
 
 const Medicine = ({ med }) => {
+  const inStock = med.countInStock > 0;
   return (
-    <div className="mb-3 productcard">
-      <Link
-        style={{ textDecoration: "none" }}
-        className="imgBx"
-        to={`/med/${med._id}`}
-      >
-        <img className="img-fluid" src={med.image} />
-      </Link>
-      <div className="contentBx">
-        <Link style={{ textDecoration: "none" }} to={`/med/${med._id}`}>
-          <h5>{med.name}</h5>
-        </Link>
+    <Link to={`/med/${med._id}`} className="eh-product-card text-decoration-none">
+      <div className="eh-product-media">
+        <img src={med.image} alt={med.name} loading="lazy" />
+      </div>
+      <div className="eh-product-body">
+        <span className="eh-product-brand">{med.brand}</span>
+        <h3>{med.name}</h3>
         <Rating value={med.rating} text={`${med.numReviews} reviews`} />
-        <div className="price mt-2">
-          <strong>
-            <span className="text-danger">৳
-            </span>
-            {" "}{med.price}
-          </strong>
+        <div className="eh-product-foot">
+          <span className="eh-price">{formatTaka(med.price)}</span>
+          <span className={`eh-badge ${inStock ? "eh-badge-success" : "eh-badge-danger"}`}>
+            {inStock ? "In stock" : "Out of stock"}
+          </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 

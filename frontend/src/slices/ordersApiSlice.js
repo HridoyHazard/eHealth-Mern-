@@ -7,52 +7,63 @@ export const orderApiSlice = apiSlice.injectEndpoints({
       query: (order) => ({
         url: ORDERS_URL,
         method: "POST",
-        body: { ...order },
+        body: order,
       }),
+      invalidatesTags: ["Orders", "Medicines"],
     }),
     getOrderDetails: builder.query({
       query: (id) => ({
         url: `${ORDERS_URL}/${id}`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: (result, error, id) => [{ type: "Orders", id }],
+      keepUnusedDataFor: 30,
     }),
     payOrder: builder.mutation({
       query: ({ orderId, details }) => ({
         url: `${ORDERS_URL}/${orderId}/pay`,
         method: "PUT",
-        body: { ...details },
+        body: details,
       }),
+      invalidatesTags: (result, error, arg) => [
+        "Orders",
+        { type: "Orders", id: arg.orderId },
+      ],
     }),
     getPaypalClientId: builder.query({
       query: () => ({
         url: PAYPAL_URL,
       }),
-      keepUnusedDataFor: 5,
+      keepUnusedDataFor: 300,
     }),
-    MakePayment: builder.mutation({
-      query: ({orderId, data}) => ({
+    makePayment: builder.mutation({
+      query: (orderId) => ({
         url: `${ORDERS_URL}/${orderId}/payment`,
         method: "POST",
-        body: { ...data },
       }),
     }),
     getMyOrders: builder.query({
       query: () => ({
         url: `${ORDERS_URL}/mine`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Orders"],
+      keepUnusedDataFor: 30,
     }),
     getOrders: builder.query({
       query: () => ({
         url: ORDERS_URL,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Orders"],
+      keepUnusedDataFor: 30,
     }),
     deliverOrder: builder.mutation({
       query: (orderId) => ({
         url: `${ORDERS_URL}/${orderId}/deliver`,
         method: "PUT",
       }),
+      invalidatesTags: (result, error, orderId) => [
+        "Orders",
+        { type: "Orders", id: orderId },
+      ],
     }),
   }),
 });

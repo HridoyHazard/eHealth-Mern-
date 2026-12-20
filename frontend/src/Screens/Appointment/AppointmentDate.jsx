@@ -1,106 +1,128 @@
-import React, { useState } from "react";
-import FormContainer from "../../components/FormContainer";
-import AppointmentSteps from "../../components/AppointmentSteps";
-import { Container, Box, Paper, Grid } from "@material-ui/core";
-import images01 from "../../images/appointment/appointment2.svg";
-import {
-  KeyboardDatePicker,
-  MuiPickersUtilsProvider,
-  KeyboardTimePicker,
-} from "@material-ui/pickers";
-import { saveDateTime } from "../../slices/choiceSlice";
-import DateFnsUtils from "@date-io/date-fns";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Form, Button } from "react-bootstrap";
+import { FaArrowLeft, FaCalendarAlt, FaClock, FaUserMd } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import AppointmentSteps from "../../components/AppointmentSteps";
+import { saveDateTime } from "../../slices/choiceSlice";
+import images01 from "../../images/appointment/appointment2.svg";
 
 const AppointmentDate = () => {
   const choice = useSelector((state) => state.choice);
-  const { DateTime } = choice;
-  // const minTime = new Date("8/3/2023 5:00 PM");
-  // const maxTime = new Date("8/3/23 11:30 PM");
+  const { DateTime = {}, doctorInfo = [] } = choice;
 
   const [selectedDate, setSelectedDate] = useState(DateTime.selectedDate || "");
   const [selectedTime, setSelectedTime] = useState(DateTime.selectedTime || "");
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const today = new Date().toISOString().split("T")[0];
+
+  const doctor = doctorInfo[0];
 
   const submitHandler = (e) => {
     e.preventDefault();
     if (!selectedDate || !selectedTime) {
-      toast.warning("Please select both date and time");
+      toast.warning("Please select both a date and a time");
       return;
-    } else {
-      dispatch(saveDateTime({ selectedDate, selectedTime }));
-      console.log(selectedDate, selectedTime);
-      navigate("/appointmentaddress");
     }
+    const combined = new Date(`${selectedDate}T${selectedTime}`);
+    if (Number.isNaN(combined.getTime())) {
+      toast.error("Please choose a valid date and time");
+      return;
+    }
+    if (combined.getTime() < Date.now()) {
+      toast.error("Please choose a future date and time");
+      return;
+    }
+    dispatch(
+      saveDateTime({
+        selectedDate,
+        selectedTime,
+        dateTime: combined.toISOString(),
+      })
+    );
+    navigate("/appointmentaddress");
   };
 
-  const handleDateChange = (date) => {
-    setSelectedDate(date);
-  };
-  const handleTimeChange = (time) => {
-    setSelectedTime(time);
-  };
   return (
-    <>
-      <FormContainer>
-        <AppointmentSteps steps={1} />
-      </FormContainer>
-      <Container component={Box} p={4}>
-        <Paper component={Box} p={3}>
-          <div className="row mt-4">
-            <div className="col-md-5">
-              <img
-                src={images01}
-                className="img-fluid"
-                alt="appointment booking"
-              ></img>
-            </div>
-            <div className="col-md-5 mt-4">
-              <MuiPickersUtilsProvider utils={DateFnsUtils}>
-                <Grid container-fluid>
-                  <KeyboardDatePicker
-                    disablePast
-                    disableToolbar
-                    margin="normal"
-                    id="date-picker-dialog"
-                    placeholder="Select The Date"
-                    format="MM/dd/yyyy"
-                    value={selectedDate}
-                    onChange={(date) => handleDateChange(date)}
-                    KeyboardButtonProps={{
-                      "aria-label": "change date",
-                      required: true,
-                      variant: "outlined",
-                    }}
-                  />
-                </Grid>
-                <Grid container>
-                  <KeyboardTimePicker
-                    placeholder="Select The Time"
-                    mask="__:__ _M"
-                    value={selectedTime}
-                    onChange={(time) => handleTimeChange(time)}
-                  />
-                </Grid>
-              </MuiPickersUtilsProvider>
-              <div className="d-grid gap-2 d-md-block mt-5 ml-5">
-                <button
-                  className="btn btn-primary"
-                  type="submit"
-                  onClick={submitHandler}
-                >
-                  Continue
-                </button>
+    <div className="eh-container eh-page">
+      <AppointmentSteps steps={1} />
+
+      <div className="row justify-content-center">
+        <div className="col-lg-9">
+          <div className="eh-card overflow-hidden eh-animate-in">
+            <div className="row g-0">
+              <div className="col-md-5 d-none d-md-flex align-items-center justify-content-center p-4" style={{ background: "var(--eh-primary-soft)" }}>
+                <img src={images01} alt="Appointment booking" className="img-fluid" style={{ maxHeight: 300 }} />
+              </div>
+              <div className="col-md-7">
+                <div className="eh-card-pad" style={{ padding: "2rem" }}>
+                  <span className="eh-eyebrow">
+                    <FaCalendarAlt /> Step 2 of 4
+                  </span>
+                  <h1 style={{ fontSize: "clamp(1.4rem, 2.4vw, 1.85rem)" }}>Pick a date &amp; time</h1>
+                  {doctor && (
+                    <p className="eh-muted mb-4 d-flex align-items-center gap-2">
+                      <FaUserMd /> {doctor.name} · {doctor.available}
+                    </p>
+                  )}
+
+                  <Form onSubmit={submitHandler}>
+                    <div className="row g-3">
+                      <div className="col-sm-6">
+                        <Form.Group controlId="date">
+                          <Form.Label>
+                            <FaCalendarAlt className="me-1" /> Appointment date
+                          </Form.Label>
+                          <Form.Control
+                            type="date"
+                            min={today}
+                            value={selectedDate}
+                            onChange={(e) => setSelectedDate(e.target.value)}
+                            required
+                          />
+                        </Form.Group>
+                      </div>
+                      <div className="col-sm-6">
+                        <Form.Group controlId="time">
+                          <Form.Label>
+                            <FaClock className="me-1" /> Appointment time
+                          </Form.Label>
+                          <Form.Control
+                            type="time"
+                            value={selectedTime}
+                            onChange={(e) => setSelectedTime(e.target.value)}
+                            required
+                          />
+                        </Form.Group>
+                      </div>
+                    </div>
+
+                    {doctor?.available && (
+                      <p className="eh-muted eh-text-sm mt-3 mb-0">
+                        Doctor's chamber schedule: <strong>{doctor.available}</strong>. Please
+                        choose a slot within the schedule.
+                      </p>
+                    )}
+
+                    <div className="d-flex flex-wrap justify-content-between gap-2 mt-4">
+                      <Button type="button" variant="light" onClick={() => navigate("/Doctor")}>
+                        <FaArrowLeft className="me-2" /> Choose another doctor
+                      </Button>
+                      <Button type="submit" variant="primary">
+                        Continue to patient info
+                      </Button>
+                    </div>
+                  </Form>
+                </div>
               </div>
             </div>
           </div>
-        </Paper>
-      </Container>
-    </>
+        </div>
+      </div>
+    </div>
   );
 };
 

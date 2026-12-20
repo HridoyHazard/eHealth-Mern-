@@ -1,332 +1,352 @@
-import React, { useEffect, useState } from "react";
-import { Table, Form, Button, Row, Col} from "react-bootstrap";
-import { LinkContainer } from "react-router-bootstrap";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Form, Button, Table } from "react-bootstrap";
+import {
+  FaBoxOpen,
+  FaCalendarCheck,
+  FaTint,
+  FaUserShield,
+  FaArrowRight,
+  FaUsers,
+  FaCapsules,
+  FaUserMd,
+  FaThLarge,
+} from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
-import { FaCheck, FaCheckCircle, FaTimes } from "react-icons/fa";
-
 import { toast } from "react-toastify";
-import Message from "../../components/Message";
 import Loader from "../../components/Loader";
+import Message from "../../components/Message";
+import StatusBadge from "../../components/StatusBadge";
 import { useProfileMutation } from "../../slices/usersApiSlice";
 import { setCredentials } from "../../slices/authSlice";
 import { useGetOrdersQuery } from "../../slices/ordersApiSlice";
 import { useGetAppointmentsQuery } from "../../slices/appointmentsApiSlice";
 import { useGetRequestsQuery } from "../../slices/requestbloodSlice";
-import { MDBCard, MDBCardBody } from "mdb-react-ui-kit";
+import { formatDate, formatTaka, shortId } from "../../utils/format";
+
+const initials = (name = "") =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase())
+    .join("") || "A";
 
 const AdminProfile = () => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const { userInfo } = useSelector((state) => state.auth);
+  const [name, setName] = useState(userInfo?.name || "");
+  const [email, setEmail] = useState(userInfo?.email || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const { userInfo } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const [updateProfile, { isLoading: loadingUpdate }] = useProfileMutation();
 
-  const { data: orders, isLoading, error } = useGetOrdersQuery();
-
-  const {
-    data: appointments,
-    isAppointmentLoading,
-    Appointmenterror,
-  } = useGetAppointmentsQuery();
-
-  const {
-    data: requests,
-    isRequestLoading,
-    Requesterror,
-  } = useGetRequestsQuery();
-
-  const [updateProfile, { isLoading: loadingUpdateProfile }] =
-    useProfileMutation();
+  const { data: orders = [], isLoading: loadingOrders, error: ordersError } = useGetOrdersQuery();
+  const { data: appointments = [], isLoading: loadingAppts } = useGetAppointmentsQuery();
+  const { data: requests = [], isLoading: loadingReqs } = useGetRequestsQuery();
 
   useEffect(() => {
-    setName(userInfo.name);
-    setEmail(userInfo.email);
-  }, [userInfo.email, userInfo.name]);
-
-  const dispatch = useDispatch();
+    setName(userInfo?.name || "");
+    setEmail(userInfo?.email || "");
+  }, [userInfo?.name, userInfo?.email]);
 
   const submitHandler = async (e) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
+    if (password && password !== confirmPassword) {
       toast.error("Passwords do not match");
-    } else {
-      try {
-        const res = await updateProfile({
-          _id: userInfo._id,
-          name,
-          email,
-          password,
-        }).unwrap();
-        dispatch(setCredentials({ ...res }));
-        toast.success("Profile updated successfully");
-      } catch (err) {
-        toast.error(err?.data?.message || err.error);
-      }
+      return;
+    }
+    if (password && password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    try {
+      const res = await updateProfile({
+        name,
+        email,
+        ...(password ? { password } : {}),
+      }).unwrap();
+      dispatch(setCredentials({ ...userInfo, ...res }));
+      setPassword("");
+      setConfirmPassword("");
+      toast.success("Profile updated successfully");
+    } catch (err) {
+      toast.error(err?.data?.message || "Unable to update profile");
     }
   };
 
+  const pendingOrders = orders.filter((o) => !o.isDelivered).length;
+  const pendingAppointments = appointments.filter((a) => !a.isApproved).length;
+  const pendingRequests = requests.filter((r) => !r.isApproved).length;
+
   return (
-    <Row className="py-5">
-      <Col md={2}>
-        <MDBCard
-          className="d-flex justify-content-center align-items-center"
-          style={{ borderRadius: "15px" }}
-        >
-          <MDBCardBody>
-            <h2>{userInfo.name} Profile</h2>
+    <div className="eh-container eh-page">
+      <div className="eh-page-head">
+        <div>
+          <span className="eh-eyebrow">
+            <FaUserShield /> Admin console
+          </span>
+          <h1>Admin dashboard</h1>
+          <p>Monitor orders, appointments and blood requests at a glance.</p>
+        </div>
+        <Link to="/admin/orderlist" className="btn btn-primary">
+          <FaThLarge className="me-2" /> Manage everything
+        </Link>
+      </div>
 
-            <Form onSubmit={submitHandler}>
-              <Form.Group className="my-2" controlId="name">
-                <Form.Label>Name</Form.Label>
-                <Form.Control
-                  type="text"
-                  placeholder="Enter name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                ></Form.Control>
-              </Form.Group>
+      <div className="eh-stat-row" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+        <div className="eh-stat-tile">
+          <div className="eh-stat-value">{orders.length}</div>
+          <div className="eh-stat-label">
+            <FaBoxOpen /> Orders · {pendingOrders} open
+          </div>
+        </div>
+        <div className="eh-stat-tile">
+          <div className="eh-stat-value">{appointments.length}</div>
+          <div className="eh-stat-label">
+            <FaCalendarCheck /> Appointments · {pendingAppointments} pending
+          </div>
+        </div>
+        <div className="eh-stat-tile">
+          <div className="eh-stat-value">{requests.length}</div>
+          <div className="eh-stat-label">
+            <FaTint /> Blood requests · {pendingRequests} pending
+          </div>
+        </div>
+      </div>
 
-              <Form.Group className="my-2" controlId="email">
-                <Form.Label>Email Address</Form.Label>
-                <Form.Control
-                  type="email"
-                  placeholder="Enter email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                ></Form.Control>
-              </Form.Group>
+      <div className="eh-dash-layout">
+        <div className="eh-card eh-card-pad eh-profile-card">
+          <span className="eh-avatar eh-avatar-lg mx-auto">{initials(userInfo?.name)}</span>
+          <div className="eh-profile-name">{userInfo?.name}</div>
+          <div className="eh-profile-role">Administrator</div>
 
-              <Form.Group className="my-2" controlId="password">
-                <Form.Label>Password</Form.Label>
-                <Form.Control
-                  type="password"
-                  placeholder="Enter password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                ></Form.Control>
-              </Form.Group>
+          <Form onSubmit={submitHandler} className="text-start">
+            <Form.Group className="mb-3" controlId="admin-name">
+              <Form.Label>Full name</Form.Label>
+              <Form.Control type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="admin-email">
+              <Form.Label>Email address</Form.Label>
+              <Form.Control type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="admin-password">
+              <Form.Label>New password</Form.Label>
+              <Form.Control
+                type="password"
+                placeholder="Leave blank to keep current"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="admin-confirm-password">
+              <Form.Label>Confirm new password</Form.Label>
+              <Form.Control
+                type="password"
+                placeholder="Repeat new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+            </Form.Group>
+            <Button type="submit" variant="primary" className="w-100" disabled={loadingUpdate}>
+              {loadingUpdate ? "Saving…" : "Update profile"}
+            </Button>
+          </Form>
 
-              <Form.Group className="my-2" controlId="confirmPassword">
-                <Form.Label>Confirm Password</Form.Label>
-                <Form.Control
-                  type="password"
-                  placeholder="Confirm password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                ></Form.Control>
-              </Form.Group>
+          <hr className="eh-divider" />
+          <div className="d-grid gap-2 text-start">
+            <Link to="/admin/medicinelist" className="btn btn-light btn-sm">
+              <FaCapsules className="me-2" /> Medicines
+            </Link>
+            <Link to="/admin/doctorlist" className="btn btn-light btn-sm">
+              <FaUserMd className="me-2" /> Doctors
+            </Link>
+            <Link to="/admin/bloodlist" className="btn btn-light btn-sm">
+              <FaTint className="me-2" /> Blood donors
+            </Link>
+            <Link to="/admin/userlist" className="btn btn-light btn-sm">
+              <FaUsers className="me-2" /> Users
+            </Link>
+          </div>
+        </div>
 
-              <Form.Group className="text-center">
-                <Button type="submit" variant="primary">
-                  Update
-                </Button>
-              </Form.Group>
-              {loadingUpdateProfile && <Loader />}
-            </Form>
-          </MDBCardBody>
-        </MDBCard>
-      </Col>
-      <Col md={9}>
-        <MDBCard>
-          <MDBCardBody>
-            <h2 className="text-center">All Orders</h2>
-            {isLoading ? (
-              <Loader />
-            ) : error ? (
-              <Message variant="danger">
-                {error?.data?.message || error.error}
-              </Message>
+        <div className="d-flex flex-column gap-4">
+          <div className="eh-card eh-card-pad">
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h2 className="eh-card-title">
+                <FaBoxOpen style={{ color: "var(--eh-primary)" }} /> Recent orders
+              </h2>
+              <Link to="/admin/orderlist" className="eh-feature-link">
+                View all <FaArrowRight size={11} />
+              </Link>
+            </div>
+            {loadingOrders ? (
+              <Loader text="Loading orders…" size="sm" />
+            ) : ordersError ? (
+              <Message variant="danger">{ordersError?.data?.message || "Unable to load orders."}</Message>
             ) : (
-              <Table striped hover responsive className="table-sm">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>DATE</th>
-                    <th>TOTAL</th>
-                    <th>PAID</th>
-                    <th>DELIVERED</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders?.map((order) => (
-                    <tr key={order._id}>
-                      <td>{order._id}</td>
-                      <td>{order.createdAt.substring(0, 10)}</td>
-                      <td>{order.totalPrice}</td>
-                      <td>
-                        {order.isPaid ? (
-                          <>
-                            <div>
-                              {" "}
-                              <FaCheck style={{ color: "green" }} />
-                            </div>
-                            <div>{order.paidAt.substring(0, 10)}</div>
-                          </>
-                        ) : (
-                          <FaTimes style={{ color: "red" }} />
-                        )}
-                      </td>
-                      <td>
-                        {order.isDelivered ? (
-                          <>
-                            <div>
-                              {" "}
-                              <FaCheckCircle style={{ color: "green" }} />
-                            </div>
-                            <div>{order.deliveredAt.substring(0, 10)}</div>
-                          </>
-                        ) : (
-                          <FaTimes style={{ color: "red" }} />
-                        )}
-                      </td>
-                      <td>
-                        <LinkContainer to={`/order/${order._id}`}>
-                          <Button className="btn-sm" variant="light">
+              <div className="eh-table-responsive">
+                <Table className="eh-table">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Customer</th>
+                      <th>Date</th>
+                      <th>Total</th>
+                      <th>Paid</th>
+                      <th>Delivered</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.slice(0, 5).map((order) => (
+                      <tr key={order._id}>
+                        <td>
+                          <span className="eh-id">{shortId(order._id)}</span>
+                        </td>
+                        <td>{order.user?.name || "—"}</td>
+                        <td>{formatDate(order.createdAt)}</td>
+                        <td className="fw-semibold">{formatTaka(order.totalPrice)}</td>
+                        <td>
+                          <StatusBadge ok={order.isPaid} okText="Paid" pendingText="Unpaid" />
+                        </td>
+                        <td>
+                          <StatusBadge ok={order.isDelivered} okText="Delivered" pendingText="Open" />
+                        </td>
+                        <td className="text-end">
+                          <Link to={`/order/${order._id}`} className="btn btn-light btn-sm">
                             Details
-                          </Button>
-                        </LinkContainer>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                    {orders.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="text-center eh-muted py-4">
+                          No orders yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </Table>
+              </div>
             )}
-            <>
-              <h2 className="text-center mt-4">All Appointments</h2>
-              {isAppointmentLoading ? (
-                <Loader />
-              ) : Appointmenterror ? (
-                <Message variant="danger">
-                  {Appointmenterror?.data?.message || Appointmenterror.error}
-                </Message>
-              ) : (
-                <Table striped hover responsive className="table-sm">
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h2 className="eh-card-title">
+                <FaCalendarCheck style={{ color: "var(--eh-primary)" }} /> Recent appointments
+              </h2>
+              <Link to="/admin/appointmentlist" className="eh-feature-link">
+                View all <FaArrowRight size={11} />
+              </Link>
+            </div>
+            {loadingAppts ? (
+              <Loader text="Loading appointments…" size="sm" />
+            ) : (
+              <div className="eh-table-responsive">
+                <Table className="eh-table">
                   <thead>
                     <tr>
-                      <th>ID</th>
-                      <th>DATE</th>
-                      <th>Doctor Name</th>
-                      <th>Chamber</th>
-                      <th>Approved</th>
+                      <th>Patient</th>
+                      <th>Doctor</th>
+                      <th>Booked</th>
+                      <th>Status</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {appointments?.map((appointment) => (
-                      <tr key={appointment._id}>
-                        <td>{appointment._id}</td>
-                        <td>{appointment.createdAt.substring(0, 10)}</td>
+                    {appointments.slice(0, 5).map((a) => (
+                      <tr key={a._id}>
+                        <td>{a.user?.name || "—"}</td>
+                        <td>{a.appointmentItems.map((i) => i.name).join(", ")}</td>
+                        <td>{formatDate(a.createdAt)}</td>
                         <td>
-                          {appointment.appointmentItems.map((items) => (
-                            <div>{items.name}</div>
-                          ))}
+                          <StatusBadge ok={a.isApproved} okText="Approved" pendingText="Pending" />
                         </td>
-                        <td>
-                          {appointment.appointmentItems.map((items) => (
-                            <div>{items.chamber}</div>
-                          ))}
-                        </td>
-                        <td>
-                          {appointment.isApproved ? (
-                            <>
-                              <div>
-                                {" "}
-                                <FaCheckCircle style={{ color: "green" }} />
-                              </div>
-                              <div>
-                                {appointment.ApprovedAt.substring(0, 10)}
-                              </div>
-                            </>
-                          ) : (
-                            <FaTimes style={{ color: "red" }} />
-                          )}
-                        </td>
-                        <td>
-                          <LinkContainer to={`/appointment/${appointment._id}`}>
-                            <Button className="btn-sm" variant="light">
-                              Details
-                            </Button>
-                          </LinkContainer>
+                        <td className="text-end">
+                          <Link to={`/appointment/${a._id}`} className="btn btn-light btn-sm">
+                            Details
+                          </Link>
                         </td>
                       </tr>
                     ))}
+                    {appointments.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="text-center eh-muted py-4">
+                          No appointments yet.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </Table>
-              )}
-            </>
-            <>
-              <h2 className="text-center mt-4">All Blood Requests</h2>
-              {isRequestLoading ? (
-                <Loader />
-              ) : Requesterror ? (
-                <Message variant="danger">
-                  {Requesterror?.data?.message || Requesterror.error}
-                </Message>
-              ) : (
-                <Table striped hover responsive className="table-sm">
+              </div>
+            )}
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h2 className="eh-card-title">
+                <FaTint style={{ color: "var(--eh-danger)" }} /> Recent blood requests
+              </h2>
+              <Link to="/admin/requestlist" className="eh-feature-link">
+                View all <FaArrowRight size={11} />
+              </Link>
+            </div>
+            {loadingReqs ? (
+              <Loader text="Loading requests…" size="sm" />
+            ) : (
+              <div className="eh-table-responsive">
+                <Table className="eh-table">
                   <thead>
                     <tr>
-                      <th>ID</th>
-                      <th>DATE</th>
-                      <th>Patient Name</th>
-                      <th>Blood Group</th>
+                      <th>Patient</th>
+                      <th>Group</th>
                       <th>Hospital</th>
-                      <th>Approved</th>
+                      <th>Status</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {requests?.map((request) => (
-                      <tr key={request._id}>
-                        <td>{request._id}</td>
-                        <td>{request.createdAt.substring(0, 10)}</td>
-                        <td>
-                          {request.requestItems.map((items) => (
-                            <div>{items.name}</div>
-                          ))}
-                        </td>
-                        <td>
-                          {request.requestItems.map((items) => (
-                            <div>{items.group}</div>
-                          ))}
-                        </td>
-                        <td>
-                          {request.requestItems.map((items) => (
-                            <div>{items.hospital}</div>
-                          ))}
-                        </td>
-                        <td>
-                          {request.isApproved ? (
-                            <>
-                              <div>
-                                {" "}
-                                <FaCheckCircle style={{ color: "green" }} />
-                              </div>
-                              <div>{request.ApprovedAt.substring(0, 10)}</div>
-                            </>
-                          ) : (
-                            <FaTimes style={{ color: "red" }} />
-                          )}
-                        </td>
-                        <td>
-                          <LinkContainer to={`/request/${request._id}`}>
-                            <Button className="btn-sm" variant="light">
+                    {requests.slice(0, 5).map((r) => {
+                      const item = r.requestItems[0] || {};
+                      return (
+                        <tr key={r._id}>
+                          <td>{item.name}</td>
+                          <td>
+                            <span className="eh-badge eh-badge-danger">{item.group}</span>
+                          </td>
+                          <td>{item.hospital}</td>
+                          <td>
+                            <StatusBadge ok={r.isApproved} okText="Approved" pendingText="Pending" />
+                          </td>
+                          <td className="text-end">
+                            <Link to={`/request/${r._id}`} className="btn btn-light btn-sm">
                               Details
-                            </Button>
-                          </LinkContainer>
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {requests.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="text-center eh-muted py-4">
+                          No blood requests yet.
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </Table>
-              )}
-            </>
-          </MDBCardBody>
-        </MDBCard>
-      </Col>
-    </Row>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

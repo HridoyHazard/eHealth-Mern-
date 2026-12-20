@@ -1,136 +1,125 @@
-import { LinkContainer } from "react-router-bootstrap";
-import { Table, Button, Row, Col } from "react-bootstrap";
+import { Link, useNavigate } from "react-router-dom";
+import { Table, Button } from "react-bootstrap";
 import { FaEdit, FaPlus, FaTrash } from "react-icons/fa";
-import Message from "../../components/Message";
-import Loader from "../../components/Loader";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
+import PageHeader from "../../components/PageHeader";
+import Message from "../../components/Message";
+import { TableSkeleton } from "../../components/Loader";
+import EmptyState from "../../components/EmptyState";
 import {
   useGetBloodsQuery,
   useCreateBloodMutation,
   useDeleteBloodMutation,
 } from "../../slices/bloodsApiSlice";
-import { useParams, useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
-import { MDBCard } from "mdb-react-ui-kit";
 
 const BloodListScreen = () => {
-  const { keyword } = useParams();
   const navigate = useNavigate();
-  const { data, isLoading, error, refetch } = useGetBloodsQuery({ keyword });
-
-  console.log(data);
-
+  const { data, isLoading, error } = useGetBloodsQuery();
+  const bloods = data?.bloods || [];
   const [createBlood, { isLoading: loadingCreate }] = useCreateBloodMutation();
+  const [deleteBlood] = useDeleteBloodMutation();
 
-  const [deleteBlood, { isLoading: loadingDelete }] = useDeleteBloodMutation();
-
-  const createBloodHandler = () => {
-    Swal.fire({
-      title: "Are you sure?",
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          const blood = await createBlood();
-          navigate(`/admin/blood/${blood.data._id}/create`);
-        } catch (err) {
-          toast.error(err?.data?.message || err.error);
-        }
-      }
-    });
+  const createHandler = async () => {
+    try {
+      const blood = await createBlood().unwrap();
+      navigate(`/admin/blood/${blood._id}/create`);
+    } catch (err) {
+      toast.error(err?.data?.message || "Unable to create donor");
+    }
   };
 
-  const deleteHandler = (id) => {
-    Swal.fire({
-      title: "Are you sure?",
+  const deleteHandler = async (id) => {
+    const result = await Swal.fire({
+      title: "Delete this donor?",
+      text: "This action cannot be undone.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          await deleteBlood(id);
-          toast.success("Donor Deleted");
-          refetch();
-        } catch (err) {
-          toast.error(err?.data?.message || err.error);
-        }
-      }
+      confirmButtonColor: "#e11d48",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Yes, delete it",
     });
+    if (!result.isConfirmed) return;
+    try {
+      await deleteBlood(id).unwrap();
+      toast.success("Donor deleted");
+    } catch (err) {
+      toast.error(err?.data?.message || "Unable to delete donor");
+    }
   };
 
   return (
-    <>
-      <Row className="align-items-center my-5 mx-3">
-        <Col>
-          <h1>Donors</h1>
-        </Col>
-        <Col className="text-end">
-          <Button className="my-3" onClick={createBloodHandler}>
-            <FaPlus /> Create Donor
+    <div className="eh-container eh-page">
+      <PageHeader
+        eyebrow="Admin"
+        title="Blood donors"
+        subtitle="Manage the donor registry shown to patients searching for blood."
+        actions={
+          <Button variant="primary" onClick={createHandler} disabled={loadingCreate}>
+            <FaPlus className="me-2" /> {loadingCreate ? "Creating…" : "Add donor"}
           </Button>
-        </Col>
-      </Row>
-      {loadingCreate && <Loader />}
-      {loadingDelete && <Loader />}
+        }
+      />
+
       {isLoading ? (
-        <Loader />
+        <TableSkeleton rows={6} />
       ) : error ? (
-        <Message variant="danger">{error.data.message}</Message>
+        <Message variant="danger">{error?.data?.message || "Unable to load donors."}</Message>
+      ) : bloods.length === 0 ? (
+        <EmptyState title="No donors yet" message="Register the first blood donor." />
       ) : (
-        <>
-          <MDBCard className="mx-4">
-            <Table striped bordered hover responsive className="table-sm">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>NAME</th>
-                  <th>Group</th>
-                  <th>Last Donate</th>
-                  <th>Age</th>
-                  <th>Address</th>
-                  <th>Contact</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.bloods.map((blood) => (
-                  <tr key={blood._id}>
-                    <td>{blood._id}</td>
-                    <td>{blood.name}</td>
-                    <td>{blood.group}</td>
-                    <td>{blood.lastdonate}</td>
-                    <td>{blood.age}</td>
-                    <td>{blood.address}</td>
-                    <td>{blood.contact}</td>
-                    <td>
-                      <LinkContainer to={`/admin/blood/${blood._id}/edit`}>
-                        <Button variant="light" className="btn-sm mx-2">
-                          <FaEdit style={{ color: "green" }} />
-                        </Button>
-                      </LinkContainer>
-                      <Button
-                        variant="danger"
-                        className="btn-sm"
-                        onClick={() => deleteHandler(blood._id)}
-                      >
-                        <FaTrash style={{ color: "white" }} />
+        <div className="eh-table-wrap eh-table-responsive">
+          <Table className="eh-table">
+            <thead>
+              <tr>
+                <th>Donor</th>
+                <th>Group</th>
+                <th>Age</th>
+                <th>Area</th>
+                <th>Contact</th>
+                <th>Last donated</th>
+                <th className="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bloods.map((blood) => (
+                <tr key={blood._id}>
+                  <td>
+                    <div className="d-flex align-items-center gap-2">
+                      <img
+                        src={blood.image}
+                        alt=""
+                        style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover", background: "#f1f5f9" }}
+                      />
+                      <Link to={`/blood/${blood._id}`} className="fw-semibold">
+                        {blood.name}
+                      </Link>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="eh-badge eh-badge-danger">{blood.group}</span>
+                  </td>
+                  <td>{blood.age}</td>
+                  <td>{blood.address}</td>
+                  <td>{blood.contact}</td>
+                  <td>{blood.lastdonate}</td>
+                  <td className="text-end">
+                    <span className="eh-actions">
+                      <Link to={`/admin/blood/${blood._id}/edit`} className="btn btn-light btn-sm" aria-label={`Edit ${blood.name}`}>
+                        <FaEdit />
+                      </Link>
+                      <Button variant="danger" size="sm" onClick={() => deleteHandler(blood._id)} aria-label={`Delete ${blood.name}`}>
+                        <FaTrash />
                       </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </MDBCard>
-        </>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
       )}
-    </>
+    </div>
   );
 };
 

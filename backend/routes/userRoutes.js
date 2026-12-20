@@ -14,14 +14,26 @@ import {
   updateUser,
 } from "../controller/userController.js";
 import { protect, admin } from "../middleware/authMiddleware.js";
+import createRateLimiter from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
-router.route("/").post(registerUser).get(protect, admin, getUsers);
-router.post("/auth", authUser);
+// Brute-force protection for credential endpoints
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: "Too many attempts. Please try again in a few minutes.",
+});
+
+router
+  .route("/")
+  .post(authLimiter, registerUser)
+  .get(protect, admin, getUsers);
+router.post("/auth", authLimiter, authUser);
 router.post("/logout", logoutUser);
-router.post("/forgetpassword", forgetPassword);
-router.post("/resetpassword/:id/:token", resetPassword);
+router.post("/forgetpassword", authLimiter, forgetPassword);
+router.post("/resetpassword/:id/:token", authLimiter, resetPassword);
+router.route("/active/:token").get(activeUser);
 router
   .route("/profile")
   .get(protect, getUserProfile)
@@ -31,6 +43,5 @@ router
   .delete(protect, admin, deleteUser)
   .get(protect, admin, getUserById)
   .put(protect, admin, updateUser);
-router.route("/active/:token").get(activeUser);
 
 export default router;

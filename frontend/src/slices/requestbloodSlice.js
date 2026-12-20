@@ -7,39 +7,48 @@ export const requestbloodApiSlice = apiSlice.injectEndpoints({
       query: (request) => ({
         url: REQUESTS_URL,
         method: "POST",
-        body: { ...request },
+        body: request,
       }),
+      invalidatesTags: ["Requests"],
     }),
     donorNumber: builder.mutation({
-      query: (number) => ({
+      query: (data) => ({
         url: `${REQUESTS_URL}/available`,
         method: "POST",
-        body: { ...number },
+        body: data,
       }),
+      invalidatesTags: ["Requests"],
     }),
     getRequestDetails: builder.query({
       query: (id) => ({
         url: `${REQUESTS_URL}/${id}`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: (result, error, id) => [{ type: "Requests", id }],
+      keepUnusedDataFor: 30,
     }),
     getMyRequests: builder.query({
       query: () => ({
         url: `${REQUESTS_URL}/mine`,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Requests"],
+      keepUnusedDataFor: 30,
     }),
     getRequests: builder.query({
       query: () => ({
         url: REQUESTS_URL,
       }),
-      keepUnusedDataFor: 5,
+      providesTags: ["Requests"],
+      keepUnusedDataFor: 30,
     }),
     approveRequest: builder.mutation({
       query: (requestId) => ({
         url: `${REQUESTS_URL}/${requestId}/approve`,
         method: "PUT",
       }),
+      invalidatesTags: (result, error, requestId) => [
+        "Requests",
+        { type: "Requests", id: requestId },
+      ],
     }),
   }),
 });

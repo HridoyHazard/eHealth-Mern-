@@ -1,13 +1,14 @@
 import { Link, useParams } from "react-router-dom";
+import { Button } from "react-bootstrap";
 import {
-  Row,
-  Col,
-  ListGroup,
-  Image,
-  Card,
-  Button,
-  Container,
-} from "react-bootstrap";
+  FaArrowLeft,
+  FaCalendarAlt,
+  FaCheckCircle,
+  FaClock,
+  FaHospital,
+  FaStethoscope,
+  FaUser,
+} from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import Message from "../../components/Message";
@@ -16,167 +17,147 @@ import {
   useGetAppointmentDetailsQuery,
   useApproveAppointmentMutation,
 } from "../../slices/appointmentsApiSlice";
-import { MDBCard, MDBCardBody } from "mdb-react-ui-kit";
+import { formatDate, formatDateTime, shortId } from "../../utils/format";
 
 const AppointmentScreen = () => {
   const { id: appointmentId } = useParams();
-
-  const {
-    data: appointment,
-    refetch,
-    isLoading : loadingAppointment,
-    error,
-  } = useGetAppointmentDetailsQuery(appointmentId);
-
-  const [approveAppointment, { isLoading: loadingApprove }] =
-    useApproveAppointmentMutation();
-
+  const { data: appointment, isLoading, error } = useGetAppointmentDetailsQuery(appointmentId);
+  const [approveAppointment, { isLoading: loadingApprove }] = useApproveAppointmentMutation();
   const { userInfo } = useSelector((state) => state.auth);
 
-  const approveAppointmentHandler = async () => {
-    await approveAppointment(appointmentId);
-    refetch();
-    toast.success("Approved Successfull");
+  const approveHandler = async () => {
+    try {
+      await approveAppointment(appointmentId).unwrap();
+      toast.success("Appointment approved");
+    } catch (err) {
+      toast.error(err?.data?.message || "Unable to approve appointment");
+    }
   };
-  return loadingAppointment ? (
-    <Loader />
-  ) : error ? (
-    <Message variant="danger">{error.data.message}</Message>
-  ) : (
-    <>
-      <Container>
-        <MDBCard className="mt-5 mb-5">
-          <MDBCardBody>
-            <Row>
-              <Col md={8}>
-                <ListGroup variant="flush">
-                  <ListGroup.Item>
-                    <h2>Address</h2>
-                    <p>
-                      <strong>Name: </strong> {appointment.user.name}
-                    </p>
-                    <p>
-                      <strong>Email: </strong>{" "}
-                      <a href={`mailto:${appointment.user.email}`}>
-                        {appointment.user.email}
-                      </a>
-                    </p>
-                    <p>
-                      <strong>Address: </strong>
-                      {appointment.address.address},
-                    </p>
-                    <p>
-                      <strong>Contact: </strong>
-                      {appointment.address.contact}
-                    </p>
-                    {appointment.isApproved ? (
-                      <Message variant="success">
-                        Approved on {appointment.ApprovedAt.substr(0, 10)}
-                      </Message>
-                    ) : (
-                      <Message variant="danger">Not Approved</Message>
-                    )}
-                  </ListGroup.Item>
-                </ListGroup>
-                <ListGroup.Item>
-                  <h2>Doctor Info</h2>
-                  {appointment.appointmentItems.length === 0 ? (
-                    <Message>No Doctor Selected</Message>
-                  ) : (
-                    <ListGroup variant="flush">
-                      {appointment.appointmentItems.map((item, index) => (
-                        <ListGroup.Item key={index}>
-                          <Row>
-                            <Col md={1}>
-                              <Image
-                                src={item.image}
-                                alt={item.name}
-                                fluid
-                                rounded
-                              />
-                            </Col>
-                            <Col>
-                              <Link to={`/doctor/${item.doctor}`}>
-                                {item.name}
-                              </Link>
-                            </Col>
-                          </Row>
-                          <br />
-                          <p>
-                            <strong>Specialist: </strong> {item.specialist}
-                          </p>
-                          <br />
-                          <p>
-                            <strong>Degree: </strong> {item.degree}
-                          </p>
-                          <br />
-                          <p>
-                            <strong>Chamber: </strong> {item.chamber}
-                          </p>
-                        </ListGroup.Item>
-                      ))}
-                    </ListGroup>
-                  )}
-                </ListGroup.Item>
-              </Col>
-              <Col md={4}>
-                <Card>
-                  <ListGroup variant="flush">
-                    <ListGroup.Item>
-                      <h2>Appointment Summary</h2>
-                    </ListGroup.Item>
-                    {appointment.appointmentItems.map((item, index) => (
-                      <ListGroup.Item key={index}>
-                        <Row>
-                          <Col>Name</Col>
-                          <Col>{item.name}</Col>
-                        </Row>
-                        <br />
-                        <Row>
-                          <Col>Chamber</Col>
-                          <Col>{item.chamber}</Col>
-                        </Row>
-                        <br />
-                        <Row>
-                          <Col>Available</Col>
-                          <Col>{item.available}</Col>
-                        </Row>
-                        <br />
-                        <Row>
-                          <Col>Specialist</Col>
-                          <Col>{item.specialist}</Col>
-                        </Row>
-                        <br />
-                        <Row>
-                          <Col>Appointment ID</Col>
-                          <Col>{appointment._id}</Col>
-                        </Row>
-                      </ListGroup.Item>
-                    ))}
 
-                    {loadingApprove && <Loader />}
+  if (isLoading) return <Loader text="Loading appointment…" />;
 
-                    {userInfo &&
-                      userInfo.isAdmin &&
-                      !appointment.isApproved && (
-                        <ListGroup.Item>
-                          <Button
-                            type="button"
-                            className="btn btn-block"
-                            onClick={approveAppointmentHandler}
-                          >
-                            Mark As Approved
-                          </Button>
-                        </ListGroup.Item>
-                      )}
-                  </ListGroup>
-                </Card>
-              </Col>
-            </Row>
-          </MDBCardBody>
-        </MDBCard>
-      </Container>
-    </>
+  if (error) {
+    return (
+      <div className="eh-container eh-page">
+        <Message variant="danger">{error?.data?.message || "Appointment not found."}</Message>
+        <Link to="/myprofile" className="btn btn-light">
+          <FaArrowLeft className="me-2" /> Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="eh-container eh-page">
+      <Link to={userInfo?.isAdmin ? "/admin/appointmentlist" : "/myprofile"} className="btn btn-light btn-sm mb-4">
+        <FaArrowLeft className="me-2" /> Back
+      </Link>
+
+      <div className="eh-page-head">
+        <div>
+          <span className="eh-eyebrow">
+            <FaCalendarAlt /> Appointment {shortId(appointment._id)}
+          </span>
+          <h1>Appointment details</h1>
+          <p>Booked on {formatDate(appointment.createdAt)}</p>
+        </div>
+        <span className={`eh-badge ${appointment.isApproved ? "eh-badge-success" : "eh-badge-warning"}`} style={{ fontSize: "0.85rem", padding: "0.5rem 0.9rem" }}>
+          {appointment.isApproved ? <FaCheckCircle /> : <FaClock />}
+          {appointment.isApproved ? `Approved ${formatDate(appointment.ApprovedAt)}` : "Pending approval"}
+        </span>
+      </div>
+
+      <div className="eh-detail-layout">
+        <div className="d-flex flex-column gap-4">
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaCalendarAlt style={{ color: "var(--eh-primary)" }} /> Schedule
+            </h2>
+            <div className="eh-detail-row">
+              <span className="label">Date &amp; time</span>
+              <span className="value">{formatDateTime(appointment.time)}</span>
+            </div>
+            <div className="eh-detail-row">
+              <span className="label">Patient</span>
+              <span className="value">{appointment.address?.name || appointment.user?.name}</span>
+            </div>
+            <div className="eh-detail-row">
+              <span className="label">Contact</span>
+              <span className="value">{appointment.address?.contact}</span>
+            </div>
+            <div className="eh-detail-row">
+              <span className="label">Address</span>
+              <span className="value">{appointment.address?.address}</span>
+            </div>
+            {appointment.user?.email && (
+              <div className="eh-detail-row">
+                <span className="label">Email</span>
+                <span className="value">{appointment.user.email}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">Doctor</h2>
+            {appointment.appointmentItems.map((item, index) => (
+              <div key={index} className="d-flex gap-3 align-items-center">
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="eh-doctor-photo"
+                  style={{ width: 72, height: 72, marginBottom: 0, borderWidth: 3 }}
+                />
+                <div>
+                  <Link to={`/doctor/${item.doctor}`} className="fw-bold d-block">
+                    {item.name}
+                  </Link>
+                  <span className="eh-muted eh-text-sm d-block">
+                    <FaStethoscope className="me-1" /> {item.specialist}
+                  </span>
+                  <span className="eh-muted eh-text-sm d-block">
+                    <FaHospital className="me-1" /> {item.chamber} · {item.available}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="eh-card eh-card-pad">
+          <h2 className="eh-card-title mb-3">Status</h2>
+          {appointment.isApproved ? (
+            <Message variant="success">
+              Approved on {formatDate(appointment.ApprovedAt)}. Please arrive 10
+              minutes before your scheduled time.
+            </Message>
+          ) : (
+            <Message variant="warning">
+              Your appointment is waiting for confirmation from our team.
+            </Message>
+          )}
+
+          {userInfo?.isAdmin && !appointment.isApproved && (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              className="w-100 mt-2"
+              disabled={loadingApprove}
+              onClick={approveHandler}
+            >
+              {loadingApprove ? "Approving…" : "Mark as approved"}
+            </Button>
+          )}
+
+          <div className="eh-detail-row mt-3">
+            <span className="label">
+              <FaUser className="me-1" /> Booked by
+            </span>
+            <span className="value">{appointment.user?.name || "—"}</span>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

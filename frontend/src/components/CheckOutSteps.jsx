@@ -1,25 +1,15 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import StepProgressBar from "react-step-progress";
-import "../assets/styles/steps.css"
+import Steps from "./Steps";
 
-const CheckOutSteps = ({ value }) => {
+// value: 0 = login, 1 = shipping, 2 = payment, 3 = place order
+const CheckOutSteps = ({ value = 0 }) => {
   return (
-    <StepProgressBar
-      startingStep={value}
+    <Steps
+      current={value}
       steps={[
-        {
-          label: <Link to="/login">Login</Link>,
-        },
-        {
-          label: <Link to="/shipping">Shipping</Link>,
-        },
-        {
-          label: <Link  to="/payment">Payment</Link>,
-        },
-        {
-          label: <Link to="/placeorder">Place Order</Link>,
-        },
+        { label: "Cart", to: "/cart" },
+        { label: "Shipping", to: "/shipping" },
+        { label: "Payment", to: "/payment" },
+        { label: "Review", to: "/placeorder" },
       ]}
     />
   );

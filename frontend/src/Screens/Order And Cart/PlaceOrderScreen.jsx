@@ -1,179 +1,149 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import {
-  Button,
-  Row,
-  Col,
-  ListGroup,
-  Image,
-  Card,
-  Container,
-} from "react-bootstrap";
+import { Button } from "react-bootstrap";
+import { FaArrowLeft, FaCheckCircle, FaCreditCard, FaMapMarkerAlt } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import Message from "../../components/Message";
-import Loader from "../../components/Loader";
+import CheckOutSteps from "../../components/CheckOutSteps.jsx";
 import { useCreateOrderMutation } from "../../slices/ordersApiSlice";
 import { clearCartItems } from "../../slices/cartSlice";
-import FormContainer from "../../components/FormContainer";
-import CheckOutSteps from "../../components/CheckOutSteps.jsx";
+import { getPromoDiscount } from "../../utils/cartUtils";
+import { formatTaka } from "../../utils/format";
 
 const PlaceOrderScreen = () => {
   const navigate = useNavigate();
-
+  const dispatch = useDispatch();
   const cart = useSelector((state) => state.cart);
-
   const [createOrder, { isLoading, error }] = useCreateOrderMutation();
 
   useEffect(() => {
-    if (!cart.shippingAddress.address) {
-      navigate("/shipping");
-    } else if (!cart.paymentMethod) {
-      navigate("/payment");
-    }
-  }, [cart.paymentMethod, cart.shippingAddress.address, navigate]);
+    if (!cart.shippingAddress?.address) navigate("/shipping", { replace: true });
+    else if (!cart.paymentMethod) navigate("/payment", { replace: true });
+    else if (cart.cartItems.length === 0) navigate("/cart", { replace: true });
+  }, [cart.shippingAddress, cart.paymentMethod, cart.cartItems.length, navigate]);
 
-  const dispatch = useDispatch();
-
-  let updatedprice = cart.totalPrice;
+  const itemsPrice = Number(cart.itemsPrice) || 0;
+  const shippingPrice = Number(cart.shippingPrice) || 0;
+  const discount = getPromoDiscount(cart.promo, itemsPrice);
+  const totalPrice = Math.max(0, itemsPrice + shippingPrice - discount);
 
   const placeOrderHandler = async () => {
     try {
       const res = await createOrder({
-        orderItems: cart.cartItems,
+        orderItems: cart.cartItems.map((item) => ({ _id: item._id, qty: item.qty })),
         shippingAddress: cart.shippingAddress,
         paymentMethod: cart.paymentMethod,
-        itemsPrice: cart.itemsPrice,
-        shippingPrice: cart.shippingPrice,
-        totalPrice: updatedprice,
+        promo: cart.promo,
       }).unwrap();
       dispatch(clearCartItems());
+      toast.success("Order placed successfully");
       navigate(`/order/${res._id}`);
     } catch (err) {
-      toast.error(err);
+      toast.error(err?.data?.message || "Unable to place order. Please try again.");
     }
   };
 
   return (
-    <>
-      <Container>
-        <FormContainer>
-          <CheckOutSteps value={3} />
-        </FormContainer>
+    <div className="eh-container eh-page">
+      <CheckOutSteps value={3} />
+      <div className="eh-detail-layout">
+        <div className="d-flex flex-column gap-4">
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaMapMarkerAlt style={{ color: "var(--eh-primary)" }} /> Shipping address
+            </h2>
+            <p className="mb-1">
+              <strong>{cart.shippingAddress.name}</strong>
+            </p>
+            <p className="mb-1 eh-muted">
+              {cart.shippingAddress.address}, {cart.shippingAddress.city} {cart.shippingAddress.postalCode}
+            </p>
+            <p className="mb-0 eh-muted">Contact: {cart.shippingAddress.contact}</p>
+          </div>
 
-        <Row>
-          <Col md={8}>
-            <ListGroup variant="flush">
-              <ListGroup.Item>
-                <h2>Shipping</h2>
-                <p>
-                  <strong>Address: </strong>
-                  {cart.shippingAddress.address},
-                  {cart.shippingAddress.postalCode}, {cart.shippingAddress.city}{" "}
-                  <br></br>
-                  <strong>Contact: </strong>
-                  {cart.shippingAddress.contact}
-                </p>
-              </ListGroup.Item>
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-3">
+              <FaCreditCard style={{ color: "var(--eh-primary)" }} /> Payment method
+            </h2>
+            <p className="mb-0">
+              <strong>{cart.paymentMethod}</strong>
+            </p>
+          </div>
 
-              <ListGroup.Item>
-                <h2>Payment Method</h2>
-                <strong>Method: </strong>
-                {cart.paymentMethod}
-              </ListGroup.Item>
+          <div className="eh-card eh-card-pad">
+            <h2 className="eh-card-title mb-2">Order items</h2>
+            {cart.cartItems.map((item) => (
+              <div key={item._id} className="eh-line-item">
+                <img src={item.image} alt={item.name} />
+                <div className="min-w-0">
+                  <Link to={`/med/${item._id}`} className="eh-li-name d-block text-truncate">
+                    {item.name}
+                  </Link>
+                  <span className="eh-li-sub">
+                    {item.qty} × {formatTaka(item.price)}
+                  </span>
+                </div>
+                <span className="eh-li-price">{formatTaka(item.qty * item.price)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
 
-              <ListGroup.Item>
-                <h2>Order Items</h2>
-                {cart.cartItems.length === 0 ? (
-                  <Message>Your cart is empty</Message>
-                ) : (
-                  <ListGroup variant="flush">
-                    {cart.cartItems.map((item, index) => (
-                      <ListGroup.Item key={index}>
-                        <Row>
-                          <Col md={1}>
-                            <Image
-                              src={item.image}
-                              alt={item.name}
-                              fluid
-                              rounded
-                            />
-                          </Col>
-                          <Col>
-                            <Link to={`/med/${item._id}`}>{item.name}</Link>
-                          </Col>
-                          <Col md={4}>
-                            {item.qty} x ৳{item.price} = ৳
-                            {item.qty * item.price}
-                          </Col>
-                        </Row>
-                      </ListGroup.Item>
-                    ))}
-                  </ListGroup>
-                )}
-              </ListGroup.Item>
-            </ListGroup>
-          </Col>
-          <Col md={4}>
-            <Card>
-              <ListGroup variant="flush">
-                <ListGroup.Item>
-                  <h2>Order Summary</h2>
-                </ListGroup.Item>
-                <ListGroup.Item>
-                  <Row>
-                    <Col>Items</Col>
-                    <Col>৳{cart.itemsPrice}</Col>
-                  </Row>
-                </ListGroup.Item>
-                <ListGroup.Item>
-                  <Row>
-                    <Col>Shipping</Col>
-                    <Col>৳{cart.shippingPrice}</Col>
-                  </Row>
-                </ListGroup.Item>
-                {cart.promo === "NewUser" ? (
-                  updatedprice = updatedprice - 100,
-                  <ListGroup.Item>
-                    <Row>
-                      <Col>Promo Off</Col>
-                      <Col>৳100</Col>
-                    </Row>
-                  </ListGroup.Item>
-                ) : null}
+        <div className="eh-card eh-card-pad">
+          <h2 className="eh-card-title mb-3">Order summary</h2>
+          <div className="eh-detail-row">
+            <span className="label">Items</span>
+            <span className="value">{formatTaka(itemsPrice)}</span>
+          </div>
+          <div className="eh-detail-row">
+            <span className="label">Shipping</span>
+            <span className="value">{formatTaka(shippingPrice)}</span>
+          </div>
+          {discount > 0 && (
+            <div className="eh-detail-row">
+              <span className="label">Promo ({cart.promo})</span>
+              <span className="value" style={{ color: "var(--eh-success)" }}>
+                −{formatTaka(discount)}
+              </span>
+            </div>
+          )}
+          <div className="eh-detail-row total">
+            <span className="label">Total</span>
+            <span className="value">{formatTaka(totalPrice)}</span>
+          </div>
 
-                <ListGroup.Item>
-                  <Row>
-                    <Col>Total</Col>
-                    {cart.promo === "NewUser" ? (
-                      <Col>৳{updatedprice}</Col>
-                    ) : (
-                      <Col>৳{cart.totalPrice}</Col>
-                    )}
-                  </Row>
-                </ListGroup.Item>
-                <ListGroup.Item>
-                  {error && (
-                    <Message variant="danger">{error.data.message}</Message>
-                  )}
-                </ListGroup.Item>
-                <ListGroup.Item>
-                  <Button
-                    type="button"
-                    className="btn-block"
-                    disabled={cart.cartItems === 0}
-                    onClick={placeOrderHandler}
-                  >
-                    Place Order
-                  </Button>
-                  {isLoading && <Loader />}
-                </ListGroup.Item>
-              </ListGroup>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-    </>
+          {error && (
+            <div className="mt-3">
+              <Message variant="danger">{error?.data?.message || "Unable to place order."}</Message>
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            className="w-100 mt-3"
+            disabled={isLoading || cart.cartItems.length === 0}
+            onClick={placeOrderHandler}
+          >
+            {isLoading ? (
+              "Placing order…"
+            ) : (
+              <>
+                <FaCheckCircle className="me-2" /> Place order
+              </>
+            )}
+          </Button>
+          <Link to="/cart" className="btn btn-light w-100 mt-2">
+            <FaArrowLeft className="me-2" /> Back to cart
+          </Link>
+          <p className="eh-muted eh-text-xs mt-3 mb-0 text-center">
+            By placing this order you agree to our terms and privacy policy.
+          </p>
+        </div>
+      </div>
+    </div>
   );
 };
 
