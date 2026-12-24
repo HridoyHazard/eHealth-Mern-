@@ -2,7 +2,8 @@ import path from "path";
 import express from "express";
 import multer from "multer";
 import crypto from "crypto";
-import { protect, admin } from "../middleware/authMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
+import { requireAdminOrOrgMember } from "../middleware/orgMiddleware.js";
 
 const router = express.Router();
 
@@ -37,9 +38,9 @@ const upload = multer({
 });
 const uploadSingleImage = upload.single("image");
 
-// @desc    Upload an image (admin only)
+// @desc    Upload an image (platform admin or active org member)
 // @route   POST /api/upload
-router.post("/", protect, admin, (req, res) => {
+router.post("/", protect, requireAdminOrOrgMember, (req, res) => {
   uploadSingleImage(req, res, function (err) {
     if (err) {
       return res.status(400).send({ message: err.message });

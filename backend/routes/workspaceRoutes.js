@@ -1,9 +1,65 @@
 import express from "express";
 import { getWorkspaceMe } from "../controller/orgController.js";
+import {
+  getOrg,
+  updateOrg,
+  getOverview,
+} from "../controller/workspaceOrgController.js";
+import {
+  listMedicines,
+  getMedicine,
+  createMedicine,
+  updateMedicine,
+  deleteMedicine,
+} from "../controller/workspaceMedicineController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import {
+  requireOrgMember,
+  requireActiveSubscription,
+} from "../middleware/orgMiddleware.js";
 
 const router = express.Router();
 
 router.route("/me").get(protect, getWorkspaceMe);
+
+router
+  .route("/org")
+  .get(protect, requireOrgMember({ allowPending: true }), getOrg)
+  .put(
+    protect,
+    requireOrgMember({ roles: ["owner"] }),
+    requireActiveSubscription,
+    updateOrg
+  );
+
+router
+  .route("/overview")
+  .get(protect, requireOrgMember({ allowPending: true }), getOverview);
+
+router
+  .route("/medicines")
+  .get(protect, requireOrgMember(), listMedicines)
+  .post(
+    protect,
+    requireOrgMember(),
+    requireActiveSubscription,
+    createMedicine
+  );
+
+router
+  .route("/medicines/:id")
+  .get(protect, requireOrgMember(), getMedicine)
+  .put(
+    protect,
+    requireOrgMember(),
+    requireActiveSubscription,
+    updateMedicine
+  )
+  .delete(
+    protect,
+    requireOrgMember(),
+    requireActiveSubscription,
+    deleteMedicine
+  );
 
 export default router;
