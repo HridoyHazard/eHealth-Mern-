@@ -17,6 +17,11 @@ import {
   inviteStaff,
   removeStaff,
 } from "../controller/workspaceStaffController.js";
+import {
+  listOrders,
+  getOrder,
+  deliverOrder,
+} from "../controller/workspaceOrderController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import {
   requireOrgMember,
@@ -84,6 +89,17 @@ router
     requireOrgMember({ roles: ["owner"] }),
     requireActiveSubscription,
     removeStaff
+  );
+
+router.route("/orders").get(protect, requireOrgMember(), listOrders);
+router.route("/orders/:id").get(protect, requireOrgMember(), getOrder);
+router
+  .route("/orders/:id/deliver")
+  .put(
+    protect,
+    requireOrgMember(),
+    requireActiveSubscription,
+    deliverOrder
   );
 
 export default router;

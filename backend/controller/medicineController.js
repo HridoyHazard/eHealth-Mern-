@@ -1,8 +1,10 @@
 import asyncHandler from "../middleware/asyncHandler.js";
 import Medicine from "../models/medModel.js";
+import Organization from "../models/orgModel.js";
+import { isOrgActive, isExpired } from "../config/plans.js";
 import escapeRegExp from "../utils/escapeRegExp.js";
 
-// @desc    Fetch all medicines (optional ?keyword=&category=&sort=)
+// @desc    Fetch medicines from active, unexpired pharmacies
 // @route   GET /api/meds
 // @access  Public
 const getMedicines = asyncHandler(async (req, res) => {
@@ -16,6 +18,16 @@ const getMedicines = asyncHandler(async (req, res) => {
     filter.category = req.query.category;
   }
 
+  const orgs = (await Organization.find({ status: "active" })).filter(
+    (o) => !isExpired(o)
+  );
+  let allowed = orgs;
+  if (req.query.org) {
+    const slug = String(req.query.org).toLowerCase();
+    allowed = orgs.filter((o) => o.slug === slug);
+  }
+  filter.org = { $in: allowed.map((o) => o._id) };
+
   const sortMap = {
     priceAsc: { price: 1 },
     priceDesc: { price: -1 },
@@ -24,17 +36,22 @@ const getMedicines = asyncHandler(async (req, res) => {
   };
   const sort = sortMap[req.query.sort] || { createdAt: -1 };
 
-  const meds = await Medicine.find(filter).sort(sort);
+  const meds = await Medicine.find(filter)
+    .populate("org", "name slug contact")
+    .sort(sort);
   res.json(meds);
 });
 
-// @desc    Fetch single medicine
+// @desc    Fetch single medicine from an active pharmacy
 // @route   GET /api/meds/:id
 // @access  Public
 const getMedicineById = asyncHandler(async (req, res) => {
-  const med = await Medicine.findById(req.params.id);
+  const med = await Medicine.findById(req.params.id).populate(
+    "org",
+    "name slug contact status plan trialEndsAt currentPeriodEnd"
+  );
 
-  if (med) {
+  if (med && med.org && isOrgActive(med.org)) {
     return res.json(med);
   }
   res.status(404);
@@ -59,6 +76,11 @@ const createMedicineReview = asyncHandler(async (req, res) => {
 
   const med = await Medicine.findById(req.params.id);
   if (!med) {
+    res.status(404);
+    throw new Error("Medicine not found");
+  }
+  const org = await Organization.findById(med.org);
+  if (!org || !isOrgActive(org)) {
     res.status(404);
     throw new Error("Medicine not found");
   }
