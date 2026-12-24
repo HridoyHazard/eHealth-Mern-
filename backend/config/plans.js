@@ -12,6 +12,7 @@ export function effectiveEnd(org) {
 }
 
 export function isExpired(org, now = new Date()) {
+  if (org.subscriptionStatus === "expired") return true;
   const end = effectiveEnd(org);
   return !end || new Date(end).getTime() <= new Date(now).getTime();
 }

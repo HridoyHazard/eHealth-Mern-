@@ -5,6 +5,8 @@ import generateToken from "../utils/generateToken.js";
 import SendEmailUtility from "../utils/sendEmailUtility.js";
 import axios from "axios";
 import jwt from "jsonwebtoken";
+import Organization from "../models/orgModel.js";
+import Membership from "../models/membershipModel.js";
 import { membershipsSummary } from "../utils/memberships.js";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
@@ -383,7 +385,14 @@ const deleteUser = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("You cannot delete your own account");
   }
+  if (await Organization.exists({ owner: user._id })) {
+    res.status(400);
+    throw new Error(
+      "This user owns a pharmacy. Remove the pharmacy before deleting the account."
+    );
+  }
 
+  await Membership.deleteMany({ user: user._id, role: "staff" });
   await User.deleteOne({ _id: user._id });
   res.json({ message: "User removed" });
 });

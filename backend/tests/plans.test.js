@@ -25,6 +25,17 @@ test("isExpired is true at the exact end boundary and when no end exists", () =>
   assert.equal(isExpired({ plan: "trial", trialEndsAt: null }, now), true);
 });
 
+test("isExpired honors a stored subscriptionStatus of expired even with a future date", () => {
+  const now = new Date("2027-01-10T00:00:00Z");
+  assert.equal(
+    isExpired(
+      { plan: "basic", subscriptionStatus: "expired", currentPeriodEnd: addDays(now, 10) },
+      now
+    ),
+    true
+  );
+});
+
 test("isOrgActive requires active status and unexpired subscription", () => {
   const now = new Date("2027-01-10T00:00:00Z");
   const future = addDays(now, 3);

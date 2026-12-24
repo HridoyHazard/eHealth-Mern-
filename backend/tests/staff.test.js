@@ -77,7 +77,7 @@ describe("workspace staff invites", () => {
     assert.equal((await agentT.post("/api/workspace/staff").send({ email: "b@test.com" })).status, 201);
   });
 
-  it("rechecks the seat limit and org status when accepting", async () => {
+  it("rejects accepting an invite while the org is suspended", async () => {
     const invite = await ownerAgent.post("/api/workspace/staff").send({ email: "newstaff@test.com" });
     const token = tokenFromUrl(invite.body.inviteUrl);
     await Membership.updateOne({ _id: orgMember._id }, { role: "staff" });
@@ -85,6 +85,32 @@ describe("workspace staff invites", () => {
     const user = await createUser({ email: "newstaff@test.com" });
     const res = await agentAs(app, user).post(`/api/invites/${token}/accept`);
     assert.equal(res.status, 403);
+  });
+
+  it("rechecks the seat limit at accept time and rejects overflow", async () => {
+    const invite = await ownerAgent.post("/api/workspace/staff").send({ email: "overflow@test.com" });
+    const token = tokenFromUrl(invite.body.inviteUrl);
+    for (let i = 0; i < 3; i += 1) {
+      const u = await createUser({ email: `extra${i}@test.com` });
+      await Membership.create({ org: org._id, user: u._id, role: "staff", status: "active", email: u.email });
+    }
+    const user = await createUser({ email: "overflow@test.com" });
+    const res = await agentAs(app, user).post(`/api/invites/${token}/accept`);
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /full/i);
+  });
+
+  it("rejects accepting an expired invite", async () => {
+    const invite = await ownerAgent.post("/api/workspace/staff").send({ email: "late@test.com" });
+    const token = tokenFromUrl(invite.body.inviteUrl);
+    await Membership.updateOne(
+      { org: org._id, email: "late@test.com" },
+      { inviteExpiresAt: addDays(new Date(), -1) }
+    );
+    const user = await createUser({ email: "late@test.com" });
+    const res = await agentAs(app, user).post(`/api/invites/${token}/accept`);
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /expired/i);
   });
 
   it("owner cannot be removed; staff can; foreign membership 404", async () => {

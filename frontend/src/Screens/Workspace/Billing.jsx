@@ -169,8 +169,8 @@ const Billing = () => {
                 </tr>
               </thead>
               <tbody>
-                {data.payments.map((p) => (
-                  <tr key={p._id}>
+                {data.payments.map((p, idx) => (
+                  <tr key={p._id || `${p.createdAt}-${idx}`}>
                     <td>{formatDate(p.createdAt)}</td>
                     <td>{formatTaka(p.amount)}</td>
                     <td>

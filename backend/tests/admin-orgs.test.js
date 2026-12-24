@@ -72,4 +72,13 @@ describe("platform org administration", () => {
     assert.equal((await ownerAgent.put(`/api/orgs/${pendingOrg._id}`).send({ plan: "basic" })).status, 403);
     assert.equal((await adminAgent.put("/api/orgs/507f1f77bcf86cd799439011").send({ action: "suspend" })).status, 404);
   });
+
+  it("an admin-marked expired subscription blocks workspace writes", async () => {
+    await adminAgent.put(`/api/orgs/${pendingOrg._id}`).send({ action: "approve" });
+    await adminAgent.put(`/api/orgs/${pendingOrg._id}`).send({ subscriptionStatus: "expired" });
+    const res = await ownerAgent.post("/api/workspace/medicines").send({
+      name: "N", brand: "B", category: "C", description: "D", image: "/i.jpg", price: 1, countInStock: 1,
+    });
+    assert.equal(res.status, 402);
+  });
 });

@@ -73,4 +73,25 @@ describe("upload authorization for org members", () => {
     const res = await upload(agentAs(app, outsider));
     assert.equal(res.status, 403);
   });
+
+  it("multi-membership uploader must name an org they belong to", async () => {
+    const orgB = await Organization.create({
+      name: "Org B", slug: "org-b", owner: owner._id, status: "active",
+      plan: "basic", subscriptionStatus: "active", currentPeriodEnd: addDays(new Date(), 30),
+    });
+    await Membership.create({ org: orgB._id, user: staff._id, role: "staff", status: "active", email: staff.email });
+    assert.equal((await upload(agentAs(app, staff))).status, 400);
+    assert.equal(
+      (await upload(agentAs(app, staff).set("X-Org-Id", "507f1f77bcf86cd799439011"))).status,
+      403
+    );
+    const orgC = await Organization.create({
+      name: "Org C", slug: "org-c", owner: owner._id, status: "active",
+      plan: "basic", subscriptionStatus: "active", currentPeriodEnd: addDays(new Date(), 30),
+    });
+    assert.equal(
+      (await upload(agentAs(app, staff).set("X-Org-Id", String(orgC._id)))).status,
+      403
+    );
+  });
 });

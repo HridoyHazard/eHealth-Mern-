@@ -25,6 +25,11 @@ const subscriptionPaymentSchema = mongoose.Schema(
       required: true,
       unique: true,
     },
+    gatewayTxnId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     status: {
       type: String,
       enum: ["pending", "paid", "failed"],
