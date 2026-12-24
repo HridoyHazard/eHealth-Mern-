@@ -41,6 +41,7 @@
   "devDependencies": {
     "concurrently": "^8.2.0",
     "dotenv": "^16.3.1",
+    "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.0.1",
     "supertest": "^7.3.2"
   }

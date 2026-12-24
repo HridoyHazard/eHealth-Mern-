@@ -41,69 +41,6 @@ const getMedicineById = asyncHandler(async (req, res) => {
   throw new Error("Medicine not found");
 });
 
-// @desc    Create a medicine
-// @route   POST /api/meds
-// @access  Private/Admin
-const createMedicine = asyncHandler(async (req, res) => {
-  const med = new Medicine({
-    name: "Sample medicine",
-    price: 0,
-    user: req.user._id,
-    image: "/images/para.jpg",
-    brand: "Sample brand",
-    category: "General",
-    countInStock: 0,
-    numReviews: 0,
-    description: "Sample description",
-  });
-
-  const createdMedicine = await med.save();
-  res.status(201).json(createdMedicine);
-});
-
-// @desc    Update a medicine
-// @route   PUT /api/meds/:id
-// @access  Private/Admin
-const updateMedicine = asyncHandler(async (req, res) => {
-  const { name, price, description, image, brand, category, countInStock } =
-    req.body;
-
-  const med = await Medicine.findById(req.params.id);
-
-  if (!med) {
-    res.status(404);
-    throw new Error("Medicine not found");
-  }
-
-  if (name !== undefined) med.name = name;
-  if (price !== undefined) med.price = Math.max(0, Number(price) || 0);
-  if (description !== undefined) med.description = description;
-  if (image !== undefined) med.image = image;
-  if (brand !== undefined) med.brand = brand;
-  if (category !== undefined) med.category = category;
-  if (countInStock !== undefined) {
-    med.countInStock = Math.max(0, Math.floor(Number(countInStock) || 0));
-  }
-
-  const updatedMedicine = await med.save();
-  res.json(updatedMedicine);
-});
-
-// @desc    Delete a medicine
-// @route   DELETE /api/meds/:id
-// @access  Private/Admin
-const deleteMedicine = asyncHandler(async (req, res) => {
-  const med = await Medicine.findById(req.params.id);
-
-  if (!med) {
-    res.status(404);
-    throw new Error("Medicine not found");
-  }
-
-  await Medicine.deleteOne({ _id: med._id });
-  res.json({ message: "Medicine removed" });
-});
-
 // @desc    Create new review
 // @route   POST /api/meds/:id/reviews
 // @access  Private
@@ -150,11 +87,4 @@ const createMedicineReview = asyncHandler(async (req, res) => {
   res.status(201).json({ message: "Review added" });
 });
 
-export {
-  getMedicines,
-  getMedicineById,
-  createMedicine,
-  updateMedicine,
-  deleteMedicine,
-  createMedicineReview,
-};
+export { getMedicines, getMedicineById, createMedicineReview };

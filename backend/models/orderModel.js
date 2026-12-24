@@ -7,6 +7,12 @@ const orderSchema = mongoose.Schema(
       required: true,
       ref: 'User',
     },
+    org: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      required: true,
+      index: true,
+    },
     orderItems: [
       {
         name: { type: String, required: true },

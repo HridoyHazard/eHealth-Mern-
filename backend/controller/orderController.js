@@ -1,6 +1,8 @@
 import asyncHandler from "../middleware/asyncHandler.js";
 import Medicine from "../models/medModel.js";
 import Order from "../models/orderModel.js";
+import Organization from "../models/orgModel.js";
+import { isOrgActive } from "../config/plans.js";
 import axios from "axios";
 import { v4 as uuidv4 } from "uuid";
 
@@ -33,12 +35,19 @@ const addOrderItems = asyncHandler(async (req, res) => {
   const medMap = new Map(medicines.map((m) => [String(m._id), m]));
 
   const items = [];
+  let orderOrg = null;
   for (const item of orderItems) {
     const med = medMap.get(String(item._id || item.med));
     if (!med) {
       res.status(404);
       throw new Error("One of the medicines in your cart no longer exists");
     }
+    const medOrg = String(med.org);
+    if (orderOrg && orderOrg !== medOrg) {
+      res.status(400);
+      throw new Error("All items in an order must come from the same pharmacy");
+    }
+    orderOrg = medOrg;
     const qty = Math.floor(Number(item.qty));
     if (!qty || qty < 1) {
       res.status(400);
@@ -55,6 +64,12 @@ const addOrderItems = asyncHandler(async (req, res) => {
       price: med.price,
       med: med._id,
     });
+  }
+
+  const org = await Organization.findById(orderOrg);
+  if (!org || !isOrgActive(org)) {
+    res.status(400);
+    throw new Error("This pharmacy is not accepting orders right now");
   }
 
   const itemsPrice = round2(
@@ -74,6 +89,7 @@ const addOrderItems = asyncHandler(async (req, res) => {
   const order = new Order({
     orderItems: items,
     user: req.user._id,
+    org: org._id,
     shippingAddress: {
       name: String(shippingAddress.name).trim(),
       address: String(shippingAddress.address).trim(),

@@ -5,20 +5,31 @@ process.env.JWT_SECRET ||= "test-secret";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import supertest from "supertest";
+import { MongoMemoryServer } from "mongodb-memory-server";
 import User from "../models/userModel.js";
 
-export const hasTestDb = Boolean(process.env.MONGO_URI_TEST);
+let memoryServer = null;
+
+// MONGO_URI_TEST when provided; otherwise an isolated in-memory MongoDB.
+export const hasTestDb = true;
 
 export async function connectTestDb() {
-  if (!hasTestDb) return;
-  if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(process.env.MONGO_URI_TEST);
+  if (mongoose.connection.readyState !== 0) return;
+  let uri = process.env.MONGO_URI_TEST;
+  if (!uri) {
+    memoryServer = await MongoMemoryServer.create();
+    uri = memoryServer.getUri();
   }
+  await mongoose.connect(uri);
 }
 
 export async function closeTestDb() {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.connection.close();
+  }
+  if (memoryServer) {
+    await memoryServer.stop();
+    memoryServer = null;
   }
 }
 

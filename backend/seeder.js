@@ -13,8 +13,9 @@ import Doctor from "./models/doctorModel.js";
 import Blood from "./models/bloodModel.js";
 import Appointment from "./models/appointmentModel.js";
 import RequestBlood from "./models/requestModel.js";
-
-
+import Organization from "./models/orgModel.js";
+import Membership from "./models/membershipModel.js";
+import { addDays } from "./config/plans.js";
 
 dotenv.config();
 
@@ -29,20 +30,41 @@ const importData = async () => {
     await User.deleteMany();
     await Appointment.deleteMany();
     await RequestBlood.deleteMany();
+    await Membership.deleteMany();
+    await Organization.deleteMany();
 
     const createdUsers = await User.insertMany(users);
 
     const adminUser = createdUsers[0]._id;
 
+    const org = await Organization.create({
+      name: "eHealth Pharmacy",
+      slug: "ehealth-pharmacy",
+      type: "pharmacy",
+      status: "active",
+      plan: "basic",
+      subscriptionStatus: "active",
+      currentPeriodEnd: addDays(new Date(), 3650),
+      owner: adminUser,
+    });
+
+    await Membership.create({
+      org: org._id,
+      user: adminUser,
+      role: "owner",
+      status: "active",
+      email: createdUsers[0].email,
+    });
+
     const sampleMedicines = meds.map((med) => {
-      return { ...med, user: adminUser };
+      return { ...med, user: adminUser, org: org._id };
     });
     const sampleDoctors = doctors.map((doctor) => {
-      return {...doctor, user: adminUser };
+      return { ...doctor, user: adminUser };
     });
 
     const sampleBloods = bloods.map((blood) => {
-      return {...blood, user: adminUser };
+      return { ...blood, user: adminUser };
     });
 
     await Medicine.insertMany(sampleMedicines);
@@ -66,7 +88,8 @@ const destroyData = async () => {
     await User.deleteMany();
     await Appointment.deleteMany();
     await RequestBlood.deleteMany();
-
+    await Membership.deleteMany();
+    await Organization.deleteMany();
 
     console.log("Data Destroyed!".red.inverse);
     process.exit();

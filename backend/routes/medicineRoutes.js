@@ -3,19 +3,12 @@ const router = express.Router();
 import {
   getMedicineById,
   getMedicines,
-  createMedicine,
-  updateMedicine,
-  deleteMedicine,
   createMedicineReview,
 } from "../controller/medicineController.js";
-import { admin, protect } from "../middleware/authMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
 
-router.route("/").get(getMedicines).post(protect, admin, createMedicine);
-router
-  .route("/:id")
-  .get(getMedicineById)
-  .put(protect, admin, updateMedicine)
-  .delete(protect, admin, deleteMedicine);
+router.route("/").get(getMedicines);
+router.route("/:id").get(getMedicineById);
 router.route("/:id/reviews").post(protect, createMedicineReview);
 
 export default router;
