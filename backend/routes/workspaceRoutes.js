@@ -12,6 +12,11 @@ import {
   updateMedicine,
   deleteMedicine,
 } from "../controller/workspaceMedicineController.js";
+import {
+  listStaff,
+  inviteStaff,
+  removeStaff,
+} from "../controller/workspaceStaffController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import {
   requireOrgMember,
@@ -60,6 +65,25 @@ router
     requireOrgMember(),
     requireActiveSubscription,
     deleteMedicine
+  );
+
+router
+  .route("/staff")
+  .get(protect, requireOrgMember({ roles: ["owner"] }), listStaff)
+  .post(
+    protect,
+    requireOrgMember({ roles: ["owner"] }),
+    requireActiveSubscription,
+    inviteStaff
+  );
+
+router
+  .route("/staff/:membershipId")
+  .delete(
+    protect,
+    requireOrgMember({ roles: ["owner"] }),
+    requireActiveSubscription,
+    removeStaff
   );
 
 export default router;

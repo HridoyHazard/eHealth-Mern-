@@ -13,6 +13,7 @@ import appointmentRoutes from "./routes/appointmentRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
 import orgRoutes from "./routes/orgRoutes.js";
 import workspaceRoutes from "./routes/workspaceRoutes.js";
+import inviteRoutes from "./routes/inviteRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 const __dirname = path.resolve();
@@ -45,6 +46,7 @@ app.use("/api/bloods", bloodRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/orgs", orgRoutes);
 app.use("/api/workspace", workspaceRoutes);
+app.use("/api/invites", inviteRoutes);
 
 app.get("/api/config/paypal", (req, res) =>
   res.send({ clientId: process.env.PAYPAL_CLIENT_ID || "" })
