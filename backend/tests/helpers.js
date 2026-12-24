@@ -17,7 +17,9 @@ export async function connectTestDb() {
   if (mongoose.connection.readyState !== 0) return;
   let uri = process.env.MONGO_URI_TEST;
   if (!uri) {
-    memoryServer = await MongoMemoryServer.create();
+    memoryServer = await MongoMemoryServer.create({
+      instance: { launchTimeout: 60000 },
+    });
     uri = memoryServer.getUri();
   }
   await mongoose.connect(uri);
