@@ -10,7 +10,8 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) healthcare platform tha
 - **Payments** – PayPal (global) and AamarPay (Bangladesh) with server-side price calculation and payment callbacks.
 - **Doctors & appointments** – doctor directory with specialty filters, chamber maps, multi-step booking flow, slot conflict prevention and admin approval.
 - **Blood donation** – donor directory with blood-group and keyword filters, donor details, emergency blood request form and admin approval with donor contact numbers.
-- **Admin dashboard** – overview stats plus full CRUD for medicines, doctors, blood donors and users; order fulfilment; appointment and blood-request approval.
+- **Pharmacy workspaces (SaaS)** – pharmacies register, get approved by the platform operator, run their own inventory and orders, invite staff with seat limits, and pay a monthly BDT subscription through AamarPay. Each pharmacy sees only its own data; patients order from one pharmacy per cart.
+- **Admin dashboard** – overview stats, pharmacy approval/suspension and plan management, plus full CRUD for doctors, blood donors and users; appointment and blood-request approval.
 - **Support chat** – optional Chat Engine integration (enabled through environment variables).
 - **Modern UI** – custom design system, responsive layouts for desktop, tablet and mobile, skeleton loaders, empty states and accessible components.
 
@@ -108,6 +109,7 @@ frontend/
 - Passwords are hashed with bcrypt (and never re-hashed on unrelated updates); reset/activation tokens are signed, purpose-bound and time-limited.
 - Auth endpoints are rate-limited; login errors do not reveal whether an email exists.
 - Search inputs are escaped before building regular expressions.
+- Pharmacy workspaces are isolated by organization: non-members get 403, foreign objects return 404, suspended/expired/pending rules are enforced server-side, and integration tests cover the isolation.
 - Uploads are admin-only, restricted to images (JPG/PNG/WebP) and capped at 5 MB.
 - Consistent JSON error handling for validation, invalid IDs, duplicate keys and expired tokens.
 - Payment gateway credentials and SMTP/chat secrets come from environment variables only.
@@ -121,5 +123,7 @@ frontend/
 | `npm run client` | Run React dev server only |
 | `npm run build` | Build the frontend for production |
 | `npm start` | Start the API server |
-| `npm run data:import` | Seed demo data |
+| `npm run data:import` | Seed demo data (includes a default pharmacy org) |
 | `npm run data:destroy` | Remove seeded data |
+| `npm run migrate:tenancy` | Idempotently assign existing medicines/orders to a default pharmacy org |
+| `npm test` | Backend integration tests (`node:test` + `supertest`; uses `MONGO_URI_TEST` or an in-memory MongoDB) |

@@ -46,9 +46,8 @@ import AppointmentDate from "./Screens/Appointment/AppointmentDate";
 import MyProfileScreen from "./Screens/MyProfileScreen";
 import AdminProfile from "./Screens/Admin/AdminProfile";
 import OrderListScreen from "./Screens/Admin/OrderListScreen";
-import MedicineListScreen from "./Screens/Admin/MedicineListScreen";
-import MedicineEditScreen from "./Screens/Admin/MedicineEditScreen";
-import MedicineCreateScreen from "./Screens/Admin/MedicineCreateScreen";
+import OrgListScreen from "./Screens/Admin/OrgListScreen";
+import OrgEditScreen from "./Screens/Admin/OrgEditScreen";
 import UserListScreen from "./Screens/Admin/UserListScreen";
 import UserEditScreen from "./Screens/Admin/UserEditScreen";
 import HomeScreen from "./Screens/HomeScreen";
@@ -131,9 +130,8 @@ const router = createBrowserRouter(
         <Route path="/admin/orderlist" element={<OrderListScreen />} />
         <Route path="/admin/appointmentlist" element={<AppointmentListScreen />} />
         <Route path="/admin/requestlist" element={<RequestBloodListScreen />} />
-        <Route path="/admin/medicinelist" element={<MedicineListScreen />} />
-        <Route path="/admin/med/:id/edit" element={<MedicineEditScreen />} />
-        <Route path="/admin/med/:id/create" element={<MedicineCreateScreen />} />
+        <Route path="/admin/orgs" element={<OrgListScreen />} />
+        <Route path="/admin/org/:id/edit" element={<OrgEditScreen />} />
         <Route path="/admin/userlist" element={<UserListScreen />} />
         <Route path="/admin/user/:id/edit" element={<UserEditScreen />} />
         <Route path="/admin/doctorlist" element={<DoctorListScreen />} />

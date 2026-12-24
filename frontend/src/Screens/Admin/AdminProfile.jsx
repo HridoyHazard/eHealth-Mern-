@@ -158,8 +158,8 @@ const AdminProfile = () => {
 
           <hr className="eh-divider" />
           <div className="d-grid gap-2 text-start">
-            <Link to="/admin/medicinelist" className="btn btn-light btn-sm">
-              <FaCapsules className="me-2" /> Medicines
+            <Link to="/admin/orgs" className="btn btn-light btn-sm">
+              <FaCapsules className="me-2" /> Pharmacies
             </Link>
             <Link to="/admin/doctorlist" className="btn btn-light btn-sm">
               <FaUserMd className="me-2" /> Doctors

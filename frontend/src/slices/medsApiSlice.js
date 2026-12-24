@@ -18,28 +18,6 @@ export const medsApiSlice = apiSlice.injectEndpoints({
       providesTags: (result, error, id) => [{ type: "Medicines", id }],
       keepUnusedDataFor: 60,
     }),
-    createMedicine: builder.mutation({
-      query: () => ({
-        url: MEDICINE_URL,
-        method: "POST",
-      }),
-      invalidatesTags: ["Medicines"],
-    }),
-    updateMedicine: builder.mutation({
-      query: (data) => ({
-        url: `${MEDICINE_URL}/${data.medId}`,
-        method: "PUT",
-        body: data,
-      }),
-      invalidatesTags: ["Medicines"],
-    }),
-    deleteMedicine: builder.mutation({
-      query: (medId) => ({
-        url: `${MEDICINE_URL}/${medId}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: ["Medicines"],
-    }),
     createReview: builder.mutation({
       query: (data) => ({
         url: `${MEDICINE_URL}/${data.medId}/reviews`,
@@ -57,8 +35,5 @@ export const medsApiSlice = apiSlice.injectEndpoints({
 export const {
   useGetMedicinesQuery,
   useGetMedicineDetailsQuery,
-  useCreateMedicineMutation,
-  useUpdateMedicineMutation,
-  useDeleteMedicineMutation,
   useCreateReviewMutation,
 } = medsApiSlice;
