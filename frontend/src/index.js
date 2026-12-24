@@ -67,6 +67,11 @@ import WorkspaceLayout from "./Screens/Workspace/WorkspaceLayout";
 import Overview from "./Screens/Workspace/Overview";
 import Settings from "./Screens/Workspace/Settings";
 import InviteAccept from "./Screens/Workspace/InviteAccept";
+import Medicines from "./Screens/Workspace/Medicines";
+import MedicineFormScreen from "./Screens/Workspace/MedicineFormScreen";
+import Orders from "./Screens/Workspace/Orders";
+import Staff from "./Screens/Workspace/Staff";
+import Billing from "./Screens/Workspace/Billing";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -111,6 +116,12 @@ const router = createBrowserRouter(
       <Route path="" element={<WorkspaceRoute />}>
         <Route path="/workspace" element={<WorkspaceLayout />}>
           <Route index element={<Overview />} />
+          <Route path="medicines" element={<Medicines />} />
+          <Route path="medicines/new" element={<MedicineFormScreen />} />
+          <Route path="medicines/:id/edit" element={<MedicineFormScreen />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="staff" element={<Staff />} />
+          <Route path="billing" element={<Billing />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Route>

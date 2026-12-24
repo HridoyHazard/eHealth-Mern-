@@ -153,7 +153,7 @@ const WorkspaceLayout = () => {
             Staff
           </NavLink>
         )}
-        {isOwner && (
+        {isOwner && !isPending && (
           <NavLink to="/workspace/billing" className={({ isActive }) => `eh-ws-tab ${isActive ? "active" : ""}`}>
             Billing
           </NavLink>

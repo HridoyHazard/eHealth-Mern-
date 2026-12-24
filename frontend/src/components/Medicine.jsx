@@ -11,6 +11,9 @@ const Medicine = ({ med }) => {
       </div>
       <div className="eh-product-body">
         <span className="eh-product-brand">{med.brand}</span>
+        {med.org?.name && (
+          <span className="eh-text-xs eh-muted d-block">{med.org.name}</span>
+        )}
         <h3>{med.name}</h3>
         <Rating value={med.rating} text={`${med.numReviews} reviews`} />
         <div className="eh-product-foot">

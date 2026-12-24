@@ -8,7 +8,7 @@ import Message from "../../components/Message";
 import CheckOutSteps from "../../components/CheckOutSteps.jsx";
 import { useCreateOrderMutation } from "../../slices/ordersApiSlice";
 import { clearCartItems } from "../../slices/cartSlice";
-import { getPromoDiscount } from "../../utils/cartUtils";
+import { getPromoDiscount, getCartOrg } from "../../utils/cartUtils";
 import { formatTaka } from "../../utils/format";
 
 const PlaceOrderScreen = () => {
@@ -27,6 +27,7 @@ const PlaceOrderScreen = () => {
   const shippingPrice = Number(cart.shippingPrice) || 0;
   const discount = getPromoDiscount(cart.promo, itemsPrice);
   const totalPrice = Math.max(0, itemsPrice + shippingPrice - discount);
+  const cartOrg = getCartOrg(cart.cartItems);
 
   const placeOrderHandler = async () => {
     try {
@@ -72,7 +73,14 @@ const PlaceOrderScreen = () => {
           </div>
 
           <div className="eh-card eh-card-pad">
-            <h2 className="eh-card-title mb-2">Order items</h2>
+            <h2 className="eh-card-title mb-2">
+              Order items
+              {cartOrg?.name ? (
+                <span className="eh-muted" style={{ fontSize: "0.85rem", fontWeight: 500 }}>
+                  {" "}· {cartOrg.name}
+                </span>
+              ) : null}
+            </h2>
             {cart.cartItems.map((item) => (
               <div key={item._id} className="eh-line-item">
                 <img src={item.image} alt={item.name} />

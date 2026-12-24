@@ -10,13 +10,14 @@ import {
   FaTag,
   FaTrash,
   FaTruck,
+  FaStore,
 } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import EmptyState from "../../components/EmptyState";
 import PageHeader from "../../components/PageHeader";
 import { addToCart, removeFromCart, savePromo } from "../../slices/cartSlice";
-import { PROMO_CODES, getPromoDiscount } from "../../utils/cartUtils";
+import { PROMO_CODES, getPromoDiscount, getCartOrg } from "../../utils/cartUtils";
 import { formatTaka } from "../../utils/format";
 
 const CartScreen = () => {
@@ -33,6 +34,7 @@ const CartScreen = () => {
   const discount = getPromoDiscount(promo, itemsPrice);
   const totalPrice = Math.max(0, itemsPrice + shippingPrice - discount);
   const totalQty = cartItems.reduce((acc, item) => acc + item.qty, 0);
+  const cartOrg = getCartOrg(cartItems);
 
   const updateQty = (item, qty) => dispatch(addToCart({ ...item, qty }));
 
@@ -79,6 +81,12 @@ const CartScreen = () => {
       ) : (
         <div className="eh-detail-layout">
           <div className="eh-card eh-card-pad">
+            {cartOrg?.name && (
+              <p className="eh-muted eh-text-sm mb-3">
+                <FaStore className="me-2" style={{ color: "var(--eh-primary)" }} />
+                Fulfilled by <strong style={{ color: "var(--eh-ink)" }}>{cartOrg.name}</strong>
+              </p>
+            )}
             {cartItems.map((item) => (
               <div key={item._id} className="eh-line-item">
                 <img src={item.image} alt={item.name} />

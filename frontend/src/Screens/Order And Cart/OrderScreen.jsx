@@ -19,7 +19,6 @@ import {
   useGetOrderDetailsQuery,
   useGetPaypalClientIdQuery,
   usePayOrderMutation,
-  useDeliverOrderMutation,
   useMakePaymentMutation,
 } from "../../slices/ordersApiSlice";
 import { formatDate, formatTaka, shortId } from "../../utils/format";
@@ -35,7 +34,6 @@ const OrderScreen = () => {
   const { id: orderId } = useParams();
   const { data: order, isLoading: loadingOrder, error } = useGetOrderDetailsQuery(orderId);
   const [makePayment, { isLoading: loadingPayment }] = useMakePaymentMutation();
-  const [deliverOrder, { isLoading: loadingDeliver }] = useDeliverOrderMutation();
   const [payOrder, { isLoading: loadingPay }] = usePayOrderMutation();
   const { userInfo } = useSelector((state) => state.auth);
   const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
@@ -63,15 +61,6 @@ const OrderScreen = () => {
       }
     } catch (err) {
       toast.error(err?.data?.message || "Unable to start payment");
-    }
-  };
-
-  const deliverHandler = async () => {
-    try {
-      await deliverOrder(orderId).unwrap();
-      toast.success("Order marked as delivered");
-    } catch (err) {
-      toast.error(err?.data?.message || "Unable to update order");
     }
   };
 
@@ -238,17 +227,6 @@ const OrderScreen = () => {
             </div>
           )}
 
-          {userInfo?.isAdmin && order.isPaid && !order.isDelivered && (
-            <Button
-              type="button"
-              variant="primary"
-              className="w-100 mt-3"
-              disabled={loadingDeliver}
-              onClick={deliverHandler}
-            >
-              {loadingDeliver ? "Updating…" : "Mark as delivered"}
-            </Button>
-          )}
         </div>
       </div>
     </div>

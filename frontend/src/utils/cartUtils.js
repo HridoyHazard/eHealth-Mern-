@@ -10,6 +10,12 @@ export const getPromoDiscount = (promo, itemsPrice) => {
   return Math.min(code.discount, Number(itemsPrice) || 0);
 };
 
+export const getCartOrg = (cartItems = []) => {
+  const org = cartItems[0]?.org;
+  if (!org) return null;
+  return typeof org === "string" ? { _id: org, name: "" } : org;
+};
+
 export const updateCart = (state) => {
   state.itemsPrice = round2(
     state.cartItems.reduce((acc, item) => acc + item.price * item.qty, 0)

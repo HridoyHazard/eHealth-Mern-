@@ -12,11 +12,13 @@ import {
 } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import Rating from "../../components/Rating";
 import Loader from "../../components/Loader";
 import Message from "../../components/Message";
 import EmptyState from "../../components/EmptyState";
-import { addToCart } from "../../slices/cartSlice";
+import { addToCart, clearCartItems } from "../../slices/cartSlice";
+import { getCartOrg } from "../../utils/cartUtils";
 import {
   useGetMedicineDetailsQuery,
   useCreateReviewMutation,
@@ -34,6 +36,7 @@ const MedicineScreenDetails = () => {
   const { data: med, isLoading, error } = useGetMedicineDetailsQuery(medId);
   const [createReview, { isLoading: loadingReview }] = useCreateReviewMutation();
   const { userInfo } = useSelector((state) => state.auth);
+  const { cartItems } = useSelector((state) => state.cart);
 
   const submitHandler = async (e) => {
     e.preventDefault();
@@ -47,10 +50,28 @@ const MedicineScreenDetails = () => {
     }
   };
 
-  const addToCartHandler = () => {
+  const addToCartHandler = async () => {
     if (!userInfo) {
       toast.info("Please sign in to add items to your cart");
       return;
+    }
+    const cartOrg = getCartOrg(cartItems);
+    const thisOrgId = med.org?._id || med.org;
+    if (cartItems.length > 0 && String(cartOrg?._id || "") !== String(thisOrgId)) {
+      const result = await Swal.fire({
+        title: "Start a new cart?",
+        text: `Your cart has items from ${
+          cartOrg?.name || "another pharmacy"
+        }. A cart can only hold items from one pharmacy. Replace it with ${
+          med.org?.name || "this pharmacy"
+        }?`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Replace cart",
+        cancelButtonText: "Keep current cart",
+      });
+      if (!result.isConfirmed) return;
+      dispatch(clearCartItems());
     }
     dispatch(addToCart({ ...med, qty }));
     toast.success(`${med.name} added to cart`);
@@ -93,6 +114,13 @@ const MedicineScreenDetails = () => {
             <p className="eh-muted mb-2">
               by <strong style={{ color: "var(--eh-ink)" }}>{med.brand}</strong>
             </p>
+            {med.org?.name && (
+              <p className="eh-muted mb-2">
+                Sold by{" "}
+                <strong style={{ color: "var(--eh-ink)" }}>{med.org.name}</strong>
+                {med.org.contact?.city ? ` · ${med.org.contact.city}` : ""}
+              </p>
+            )}
             <Rating value={med.rating} text={`${med.numReviews} reviews`} />
 
             <p className="mt-3 mb-4" style={{ color: "var(--eh-body)" }}>

@@ -55,16 +55,6 @@ export const orderApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Orders"],
       keepUnusedDataFor: 30,
     }),
-    deliverOrder: builder.mutation({
-      query: (orderId) => ({
-        url: `${ORDERS_URL}/${orderId}/deliver`,
-        method: "PUT",
-      }),
-      invalidatesTags: (result, error, orderId) => [
-        "Orders",
-        { type: "Orders", id: orderId },
-      ],
-    }),
   }),
 });
 
@@ -76,5 +66,4 @@ export const {
   usePayOrderMutation,
   useGetMyOrdersQuery,
   useGetOrdersQuery,
-  useDeliverOrderMutation,
 } = orderApiSlice;
