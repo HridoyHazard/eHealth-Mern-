@@ -1,0 +1,184 @@
+/* Pharmacy workspace — extends the eHealth design tokens in theme.css */
+
+.eh-ws-shell {
+  background: var(--eh-bg);
+}
+
+.eh-ws-top {
+  margin-bottom: 1.25rem;
+}
+
+.eh-ws-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--eh-radius);
+  border: 1px solid var(--eh-border);
+  background: var(--eh-surface);
+  box-shadow: var(--eh-shadow-xs);
+  margin-bottom: 1rem;
+}
+
+.eh-ws-strip .eh-ws-org {
+  font-family: var(--eh-font-heading);
+  font-weight: 700;
+  color: var(--eh-ink);
+  margin-right: auto;
+}
+
+.eh-ws-strip-note {
+  font-size: 0.85rem;
+  color: var(--eh-muted);
+}
+
+.eh-ws-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--eh-radius-pill);
+}
+
+.eh-ws-state-trial {
+  background: var(--eh-info-soft);
+  color: var(--eh-info);
+}
+
+.eh-ws-state-active {
+  background: var(--eh-success-soft);
+  color: var(--eh-success);
+}
+
+.eh-ws-state-expired {
+  background: var(--eh-danger-soft);
+  color: var(--eh-danger);
+}
+
+.eh-ws-state-pending {
+  background: var(--eh-warning-soft);
+  color: var(--eh-warning);
+}
+
+.eh-ws-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--eh-border);
+}
+
+.eh-ws-tab {
+  flex: 0 0 auto;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--eh-radius-sm) var(--eh-radius-sm) 0 0;
+  color: var(--eh-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+
+.eh-ws-tab:hover {
+  color: var(--eh-primary-dark);
+}
+
+.eh-ws-tab.active {
+  color: var(--eh-primary-dark);
+  border-bottom-color: var(--eh-primary);
+  background: var(--eh-primary-soft);
+}
+
+.eh-ws-stat {
+  padding: 1.1rem 1.25rem;
+  height: 100%;
+}
+
+.eh-ws-stat-value {
+  font-family: var(--eh-font-heading);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--eh-ink);
+  line-height: 1.1;
+}
+
+.eh-ws-stat-label {
+  color: var(--eh-muted);
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.eh-ws-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.eh-ws-table th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--eh-muted);
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--eh-border);
+  white-space: nowrap;
+}
+
+.eh-ws-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--eh-border);
+  vertical-align: middle;
+}
+
+.eh-ws-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.eh-ws-scroll {
+  overflow-x: auto;
+}
+
+.eh-ws-usage {
+  height: 8px;
+  border-radius: var(--eh-radius-pill);
+  background: var(--eh-border);
+  overflow: hidden;
+  margin-top: 0.4rem;
+}
+
+.eh-ws-usage > span {
+  display: block;
+  height: 100%;
+  background: var(--eh-primary);
+}
+
+.eh-ws-hero {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: var(--eh-radius-lg);
+  background: linear-gradient(135deg, var(--eh-primary-soft), var(--eh-surface) 65%);
+  border: 1px solid var(--eh-border);
+}
+
+.eh-ws-hero h1 {
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  margin-bottom: 0.75rem;
+}
+
+.eh-ws-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (max-width: 575px) {
+  .eh-ws-strip {
+    align-items: flex-start;
+  }
+  .eh-ws-strip .eh-ws-org {
+    flex-basis: 100%;
+  }
+}

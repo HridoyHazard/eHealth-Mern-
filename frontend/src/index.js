@@ -9,6 +9,7 @@ import {
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./assets/styles/theme.css";
 import "./assets/styles/index.css";
+import "./assets/styles/workspace.css";
 import App from "./App";
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { Provider } from "react-redux";
@@ -16,6 +17,7 @@ import store from "./store";
 import reportWebVitals from "./reportWebVitals";
 import PrivateRoute from "./components/PrivateRoute";
 import AdminRoute from "./components/AdminRoute";
+import WorkspaceRoute from "./components/WorkspaceRoute";
 
 import MedicineScreen from "./Screens/Medicine/MedicineScreen";
 import MedicineScreenDetails from "./Screens/Medicine/MedicineScreenDetails";
@@ -60,6 +62,11 @@ import ChatScreen from "./Screens/ChatScreen";
 import AppointmentListScreen from "./Screens/Admin/AppointmentListScreen";
 import ForgetPassword from "./Screens/ForgetPassword";
 import ResetPassword from "./Screens/ResetPassword";
+import ForPharmacies from "./Screens/Workspace/ForPharmacies";
+import WorkspaceLayout from "./Screens/Workspace/WorkspaceLayout";
+import Overview from "./Screens/Workspace/Overview";
+import Settings from "./Screens/Workspace/Settings";
+import InviteAccept from "./Screens/Workspace/InviteAccept";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -80,6 +87,7 @@ const router = createBrowserRouter(
       <Route path="/forgetpassword" element={<ForgetPassword />} />
       <Route path="/resetpassword/:id/:token" element={<ResetPassword />} />
       <Route path="/active/:token" element={<Active />} />
+      <Route path="/for-pharmacies" element={<ForPharmacies />} />
 
       {/* Private routes */}
       <Route path="" element={<PrivateRoute />}>
@@ -96,6 +104,15 @@ const router = createBrowserRouter(
         <Route path="/requestblood" element={<RequestBlood />} />
         <Route path="/request/:id" element={<RequestBloodScreen />} />
         <Route path="/chat" element={<ChatScreen />} />
+        <Route path="/workspace/invite/:token" element={<InviteAccept />} />
+      </Route>
+
+      {/* Workspace routes */}
+      <Route path="" element={<WorkspaceRoute />}>
+        <Route path="/workspace" element={<WorkspaceLayout />}>
+          <Route index element={<Overview />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
       </Route>
 
       {/* Admin routes */}
