@@ -22,6 +22,11 @@ import {
   getOrder,
   deliverOrder,
 } from "../controller/workspaceOrderController.js";
+import {
+  getBilling,
+  renewBilling,
+  billingCallback,
+} from "../controller/workspaceBillingController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import {
   requireOrgMember,
@@ -29,6 +34,8 @@ import {
 } from "../middleware/orgMiddleware.js";
 
 const router = express.Router();
+
+router.post("/billing/callback", billingCallback);
 
 router.route("/me").get(protect, getWorkspaceMe);
 
@@ -101,5 +108,12 @@ router
     requireActiveSubscription,
     deliverOrder
   );
+
+router
+  .route("/billing")
+  .get(protect, requireOrgMember({ roles: ["owner"] }), getBilling);
+router
+  .route("/billing/renew")
+  .post(protect, requireOrgMember({ roles: ["owner"] }), renewBilling);
 
 export default router;
