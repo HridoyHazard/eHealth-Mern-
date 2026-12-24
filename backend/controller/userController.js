@@ -5,6 +5,7 @@ import generateToken from "../utils/generateToken.js";
 import SendEmailUtility from "../utils/sendEmailUtility.js";
 import axios from "axios";
 import jwt from "jsonwebtoken";
+import { membershipsSummary } from "../utils/memberships.js";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const CLIENT_URL = () =>
@@ -98,6 +99,7 @@ const authUser = asyncHandler(async (req, res) => {
     name: user.name,
     email: user.email,
     isAdmin: user.isAdmin,
+    memberships: await membershipsSummary(user._id),
     ...(chat ? { chat } : {}),
   });
 });
@@ -304,6 +306,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
     email: user.email,
     isAdmin: user.isAdmin,
     createdAt: user.createdAt,
+    memberships: await membershipsSummary(user._id),
   });
 });
 
