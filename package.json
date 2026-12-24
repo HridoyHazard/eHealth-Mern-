@@ -11,6 +11,8 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "data:import": "node backend/seeder.js",
     "data:destroy": "node backend/seeder.js -d",
+    "test": "node --test --test-concurrency=1 \"backend/tests/*.test.js\"",
+    "migrate:tenancy": "node backend/scripts/migrate-tenancy.js",
     "build": "npm install && npm install --prefix frontend && npm run build --prefix frontend",
     "postbuild": "echo Build complete"
   },
@@ -39,6 +41,7 @@
   "devDependencies": {
     "concurrently": "^8.2.0",
     "dotenv": "^16.3.1",
-    "nodemon": "^3.0.1"
+    "nodemon": "^3.0.1",
+    "supertest": "^7.3.2"
   }
 }
