@@ -12,6 +12,7 @@ import {
   FaCalendarCheck,
   FaComments,
   FaHeartbeat,
+  FaStore,
 } from "react-icons/fa";
 import { useSelector, useDispatch } from "react-redux";
 import { LinkContainer } from "react-router-bootstrap";
@@ -87,6 +88,13 @@ const Header = () => {
                 </LinkContainer>
               </Nav.Item>
               <Nav.Item>
+                <LinkContainer to="/for-pharmacies">
+                  <Nav.Link className="eh-nav-link" onClick={close}>
+                    <FaStore /> For pharmacies
+                  </Nav.Link>
+                </LinkContainer>
+              </Nav.Item>
+              <Nav.Item>
                 <LinkContainer to="/Aboutus">
                   <Nav.Link className="eh-nav-link" onClick={close}>
                     <FaInfoCircle /> About
@@ -139,6 +147,11 @@ const Header = () => {
                   <NavDropdown.Header>
                     {userInfo.isAdmin ? "Admin account" : "My account"}
                   </NavDropdown.Header>
+                  {userInfo.memberships?.length > 0 && (
+                    <NavDropdown.Item as={Link} to="/workspace" onClick={close}>
+                      <FaStore /> My workspace
+                    </NavDropdown.Item>
+                  )}
                   <NavDropdown.Item
                     as={Link}
                     to={userInfo.isAdmin ? "/admin/profile" : "/myprofile"}

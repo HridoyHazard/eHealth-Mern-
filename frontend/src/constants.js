@@ -9,3 +9,6 @@ export const APPOINTMENTS_URL = "/api/appointments";
 export const REQUESTS_URL = "/api/requests";
 export const UPLOAD_URL = "/api/upload";
 export const PAYPAL_URL = "/api/config/paypal";
+export const ORGS_URL = "/api/orgs";
+export const WORKSPACE_URL = "/api/workspace";
+export const INVITES_URL = "/api/invites";
